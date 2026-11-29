@@ -1,5 +1,5 @@
 # DimsumKu — Konteks Backend
-Aplikasi web pencatatan penjualan, produksi, dan stok UMKM Madam Dimsum (capstone Tim AstroBoys). Backend Laravel di folder backend/. Jangan ubah folder frontend/.
+Aplikasi web pencatatan penjualan, produksi, dan stok UMKM Dimsum Bang Jek (capstone Tim AstroBoys). Backend Laravel di folder backend/. Jangan ubah folder frontend/.
 
 ## Peran & login
 Peran (users.role): owner, kasir, dapur. Login: user memilih peran + username + password. Ditolak jika peran tidak sama dengan users.role atau is_active=false. Pesan gagal login dibuat umum ("Username atau password salah") supaya tidak membocorkan username. Setiap API dibatasi per peran; akses peran lain dibalas 403.

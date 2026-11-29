@@ -257,7 +257,7 @@ class KasirTest extends TestCase
         // 1. Cetak struk normal (FR-14, BR-08)
         $responsePrint = $this->actingAs($this->kasirUser)->get("/kasir/struk/{$order->id}");
         $responsePrint->assertStatus(200);
-        $responsePrint->assertSee('MADAM DIMSUM');
+        $responsePrint->assertSee('DIMSUM BANG JEK');
         $responsePrint->assertSee('TRX-0100');
         $responsePrint->assertDontSee('[CETAK ULANG]');
 

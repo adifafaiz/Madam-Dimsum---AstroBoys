@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
+use App\Models\Backup;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Supplier;
+use App\Services\BackupService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,44 +35,58 @@ class OwnerController extends Controller
     {
         $this->checkOwnerAccess();
 
-        $today = Carbon::today();
-        $penjualanHariIni = Order::whereDate('waktu', $today)->where('status', '!=', 'batal')->sum('total');
-        if ($penjualanHariIni == 0) {
-            $penjualanHariIni = 1075000;
-        }
+        $hariIni = Carbon::today();
+        $kemarin = Carbon::yesterday();
 
-        $pendapatanBulanIni = Order::whereMonth('waktu', Carbon::now()->month)->where('status', '!=', 'batal')->sum('total');
-        $transaksiBulanIni = Order::whereMonth('waktu', Carbon::now()->month)->where('status', '!=', 'batal')->count();
-        if ($pendapatanBulanIni == 0) {
-            $pendapatanBulanIni = 38420000;
-            $transaksiBulanIni = 1240;
-        }
+        // Penjualan hari ini vs kemarin (transaksi batal tidak dihitung)
+        $penjualanHariIni = $this->totalPenjualan($hariIni->copy()->startOfDay(), $hariIni->copy()->endOfDay());
+        $penjualanKemarin = $this->totalPenjualan($kemarin->copy()->startOfDay(), $kemarin->copy()->endOfDay());
+        $persenVsKemarin = $penjualanKemarin > 0
+            ? round(($penjualanHariIni - $penjualanKemarin) / $penjualanKemarin * 100, 1)
+            : null;
+
+        // Pendapatan & jumlah transaksi bulan berjalan (bulan + tahun)
+        $awalBulan = $hariIni->copy()->startOfMonth();
+        $akhirBulan = $hariIni->copy()->endOfMonth();
+        $pendapatanBulanIni = $this->totalPenjualan($awalBulan, $akhirBulan);
+        $transaksiBulanIni = $this->orderAktif($awalBulan, $akhirBulan)->count();
 
         $stokMenipisCount = Product::where('is_active', true)->whereColumn('stok', '<', 'stok_minimum')->count();
         $produkRestockList = Product::where('is_active', true)
             ->whereColumn('stok', '<', 'stok_minimum')
             ->get();
 
-        $produkTerlarisNama = 'Siomay Ayam';
-        $produkTerlarisPorsi = 74;
+        // Produk terlaris hari ini
+        $terlaris = $this->produkTerlaris($hariIni->copy()->startOfDay(), $hariIni->copy()->endOfDay(), 1)->first();
+        $produkTerlarisNama = $terlaris['nama'] ?? '-';
+        $produkTerlarisPorsi = $terlaris['porsi'] ?? 0;
 
-        $chartDays = [
-            ['day' => 'Sen', 'sales' => 680000, 'height' => '48%'],
-            ['day' => 'Sel', 'sales' => 520000, 'height' => '36%'],
-            ['day' => 'Rab', 'sales' => 850000, 'height' => '60%'],
-            ['day' => 'Kam', 'sales' => 740000, 'height' => '52%'],
-            ['day' => 'Jum', 'sales' => 980000, 'height' => '70%'],
-            ['day' => 'Sab', 'sales' => 1420000, 'height' => '100%', 'is_highest' => true],
-            ['day' => 'Min', 'sales' => 1180000, 'height' => '83%'],
-        ];
+        // Penjualan 7 hari terakhir (termasuk hari ini)
+        $harian = $this->penjualanPerHari($hariIni->copy()->subDays(6)->startOfDay(), $hariIni->copy()->endOfDay());
+        $maksHarian = max(1, (float) $harian->max());
+        $namaHari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        $chartDays = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $tgl = $hariIni->copy()->subDays($i);
+            $sales = (float) ($harian[$tgl->toDateString()] ?? 0);
+            $chartDays[] = [
+                'day' => $namaHari[$tgl->dayOfWeek],
+                'tanggal' => $tgl->toDateString(),
+                'sales' => $sales,
+                'height' => round($sales / $maksHarian * 100) . '%',
+                'is_highest' => $sales > 0 && $sales >= $maksHarian,
+            ];
+        }
 
-        $transaksiTerbaru = Order::with('user')->orderBy('waktu', 'desc')->take(6)->get();
+        $transaksiTerbaru = Order::with('user')->orderBy('waktu', 'desc')->take(5)->get();
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => true,
                 'data' => [
                     'penjualan_hari_ini' => $penjualanHariIni,
+                    'penjualan_kemarin' => $penjualanKemarin,
+                    'persen_vs_kemarin' => $persenVsKemarin,
                     'pendapatan_bulan_ini' => $pendapatanBulanIni,
                     'transaksi_bulan_ini' => $transaksiBulanIni,
                     'stok_menipis_count' => $stokMenipisCount,
@@ -87,6 +103,8 @@ class OwnerController extends Controller
 
         return view('owner.dashboard', compact(
             'penjualanHariIni',
+            'penjualanKemarin',
+            'persenVsKemarin',
             'pendapatanBulanIni',
             'transaksiBulanIni',
             'stokMenipisCount',
@@ -96,6 +114,154 @@ class OwnerController extends Controller
             'produkRestockList',
             'transaksiTerbaru'
         ));
+    }
+
+    /* ---------- Helper perhitungan penjualan (dashboard, laporan, ekspor) ---------- */
+
+    /** Query transaksi yang tidak batal dalam rentang waktu. */
+    private function orderAktif(Carbon $mulai, Carbon $selesai)
+    {
+        return Order::where('status', '!=', 'batal')->whereBetween('waktu', [$mulai, $selesai]);
+    }
+
+    private function totalPenjualan(Carbon $mulai, Carbon $selesai): float
+    {
+        return (float) $this->orderAktif($mulai, $selesai)->sum('total');
+    }
+
+    /** Total penjualan per tanggal: koleksi 'Y-m-d' => total. */
+    private function penjualanPerHari(Carbon $mulai, Carbon $selesai)
+    {
+        return $this->orderAktif($mulai, $selesai)
+            ->get(['waktu', 'total'])
+            ->groupBy(fn ($o) => $o->waktu->toDateString())
+            ->map(fn ($grup) => (float) $grup->sum('total'));
+    }
+
+    /** Produk terlaris menurut porsi terjual: [nama, porsi, pct relatif terhadap peringkat 1]. */
+    private function produkTerlaris(Carbon $mulai, Carbon $selesai, int $limit = 5)
+    {
+        $rows = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('products', 'products.id', '=', 'order_items.product_id')
+            ->where('orders.status', '!=', 'batal')
+            ->whereBetween('orders.waktu', [$mulai, $selesai])
+            ->groupBy('order_items.product_id', 'products.nama')
+            ->selectRaw('products.nama as nama, SUM(order_items.qty) as porsi')
+            ->orderByDesc('porsi')
+            ->orderBy('products.nama')
+            ->limit($limit)
+            ->get();
+
+        $maks = max(1, (int) ($rows->first()->porsi ?? 0));
+
+        return $rows->map(fn ($r) => [
+            'nama' => $r->nama,
+            'porsi' => (int) $r->porsi,
+            'pct' => (int) round($r->porsi / $maks * 100),
+        ])->values();
+    }
+
+    /**
+     * Rentang laporan dari ?periode=Harian|Mingguan|Bulanan&tanggal=Y-m-d (default Bulanan, hari ini),
+     * beserta rentang periode sebelumnya untuk perbandingan.
+     */
+    private function rentangPeriode(Request $request): array
+    {
+        $periode = in_array($request->get('periode'), ['Harian', 'Mingguan', 'Bulanan'], true)
+            ? $request->get('periode')
+            : 'Bulanan';
+
+        $acuan = Carbon::today();
+        if ($request->filled('tanggal')) {
+            try {
+                $acuan = Carbon::createFromFormat('Y-m-d', (string) $request->get('tanggal'))->startOfDay();
+            } catch (\Throwable $e) {
+                $acuan = Carbon::today();
+            }
+        }
+
+        $fmt = fn (Carbon $c, string $f) => $c->copy()->locale('id')->translatedFormat($f);
+
+        switch ($periode) {
+            case 'Harian':
+                $mulai = $acuan->copy()->startOfDay();
+                $selesai = $acuan->copy()->endOfDay();
+                $mulaiLalu = $mulai->copy()->subDay();
+                $selesaiLalu = $selesai->copy()->subDay();
+                $label = $fmt($mulai, 'j F Y');
+                $labelLalu = $fmt($mulaiLalu, 'j F Y');
+                break;
+            case 'Mingguan':
+                $mulai = $acuan->copy()->startOfWeek(Carbon::MONDAY);
+                $selesai = $acuan->copy()->endOfWeek(Carbon::SUNDAY);
+                $mulaiLalu = $mulai->copy()->subWeek();
+                $selesaiLalu = $selesai->copy()->subWeek();
+                $label = $fmt($mulai, 'j M') . ' - ' . $fmt($selesai, 'j M Y');
+                $labelLalu = $fmt($mulaiLalu, 'j M') . ' - ' . $fmt($selesaiLalu, 'j M Y');
+                break;
+            default:
+                $mulai = $acuan->copy()->startOfMonth();
+                $selesai = $acuan->copy()->endOfMonth();
+                $mulaiLalu = $mulai->copy()->subMonthNoOverflow()->startOfMonth();
+                $selesaiLalu = $mulaiLalu->copy()->endOfMonth();
+                $label = $fmt($mulai, 'F Y');
+                $labelLalu = $fmt($mulaiLalu, 'F Y');
+        }
+
+        return compact('periode', 'acuan', 'mulai', 'selesai', 'mulaiLalu', 'selesaiLalu', 'label', 'labelLalu');
+    }
+
+    /** Ringkasan laporan untuk satu rentang dari rentangPeriode(). */
+    private function ringkasanLaporan(array $r): array
+    {
+        $totalPenjualan = $this->totalPenjualan($r['mulai'], $r['selesai']);
+        $jumlahTransaksi = $this->orderAktif($r['mulai'], $r['selesai'])->count();
+        $rataRataTransaksi = $jumlahTransaksi > 0 ? round($totalPenjualan / $jumlahTransaksi) : 0;
+
+        // Tren: per jam untuk laporan harian, per tanggal untuk mingguan/bulanan
+        $orders = $this->orderAktif($r['mulai'], $r['selesai'])->get(['waktu', 'total']);
+        $trendPoints = [];
+        if ($r['periode'] === 'Harian') {
+            $perJam = $orders->groupBy(fn ($o) => (int) $o->waktu->format('G'))->map(fn ($g) => (float) $g->sum('total'));
+            $jamAwal = min($perJam->keys()->min() ?? 8, 8);
+            $jamAkhir = max($perJam->keys()->max() ?? 20, 20);
+            for ($j = $jamAwal; $j <= $jamAkhir; $j++) {
+                $trendPoints[] = ['x' => sprintf('%02d:00', $j), 'val' => (float) ($perJam[$j] ?? 0)];
+            }
+        } else {
+            $perHari = $orders->groupBy(fn ($o) => $o->waktu->toDateString())->map(fn ($g) => (float) $g->sum('total'));
+            for ($d = $r['mulai']->copy(); $d->lte($r['selesai']); $d->addDay()) {
+                $trendPoints[] = [
+                    'x' => $d->copy()->locale('id')->translatedFormat('j M'),
+                    'val' => (float) ($perHari[$d->toDateString()] ?? 0),
+                ];
+            }
+        }
+
+        $produkTerlaris = $this->produkTerlaris($r['mulai'], $r['selesai'], 5)->all();
+
+        $penjualanLalu = $this->totalPenjualan($r['mulaiLalu'], $r['selesaiLalu']);
+        if ($penjualanLalu > 0) {
+            $persen = ($totalPenjualan - $penjualanLalu) / $penjualanLalu * 100;
+            $persentase = ($persen >= 0 ? '+' : '') . number_format($persen, 1, ',', '.') . '%';
+            $keterangan = $persen > 5 ? 'penjualan naik dibanding periode sebelumnya'
+                : ($persen < -5 ? 'penjualan turun dibanding periode sebelumnya' : 'penjualan relatif stabil');
+        } else {
+            $persentase = '-';
+            $keterangan = 'belum ada penjualan pada periode sebelumnya';
+        }
+
+        $perbandingan = [
+            'bulan_ini' => $totalPenjualan,
+            'bulan_lalu' => $penjualanLalu,
+            'label_ini' => $r['label'],
+            'label_lalu' => $r['labelLalu'],
+            'persentase' => $persentase,
+            'keterangan' => $keterangan,
+        ];
+
+        return compact('totalPenjualan', 'jumlahTransaksi', 'rataRataTransaksi', 'trendPoints', 'produkTerlaris', 'perbandingan');
     }
 
     /**
@@ -443,14 +609,17 @@ class OwnerController extends Controller
     {
         $this->checkOwnerAccess();
 
-        // Data pemasok beserta produk yang dipasok & kiriman terakhir
-        $suppliers = Supplier::with(['products', 'stockMovements' => function ($q) {
-            $q->where('jenis', 'masuk')->orderBy('tanggal', 'desc');
-        }])->get();
+        // Data pemasok beserta produk yang dipasok & kiriman terakhir (stok masuk)
+        $suppliers = Supplier::with([
+            'products' => fn ($q) => $q->where('is_active', true)->orderBy('nama'),
+            'stockMovements' => fn ($q) => $q->where('jenis', 'masuk')->orderBy('tanggal', 'desc'),
+        ])->orderBy('nama')->get();
 
-        // Daftar produk yang menipis (Kebutuhan Stok - FR-26, BR-04)
-        $kebutuhanStok = Product::where('is_active', true)
+        // Daftar produk yang menipis/habis (Kebutuhan Stok - FR-26, BR-03, BR-04)
+        $kebutuhanStok = Product::with('supplier')
+            ->where('is_active', true)
             ->whereColumn('stok', '<', 'stok_minimum')
+            ->orderBy('nama')
             ->get();
 
         if ($request->wantsJson() || $request->is('api/*')) {
@@ -461,7 +630,35 @@ class OwnerController extends Controller
             ]);
         }
 
-        return view('owner.pemasok', compact('suppliers', 'kebutuhanStok'));
+        // Dikelompokkan per pemasok supaya pesanan bisa dikirim ke masing-masing
+        $kebutuhanPerPemasok = $kebutuhanStok->groupBy(fn ($p) => $p->supplier_id ?? 0)
+            ->map(fn ($produk) => [
+                'pemasok' => $produk->first()->supplier,
+                'produk' => $produk,
+            ])
+            ->sortBy(fn ($g) => $g['pemasok'] ? $g['pemasok']->nama : "\u{FFFF}")
+            ->values();
+
+        return view('owner.pemasok', compact('suppliers', 'kebutuhanStok', 'kebutuhanPerPemasok'));
+    }
+
+    /** Aturan validasi pemasok (tambah & edit). Kontak boleh kosong sesuai ERD. */
+    private function validasiPemasok(Request $request): array
+    {
+        $request->merge([
+            'nama' => trim((string) $request->input('nama')),
+            'kontak' => trim((string) $request->input('kontak')) ?: null,
+        ]);
+
+        return $request->validate([
+            'nama' => 'required|string|max:100',
+            'kontak' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9][0-9\s\-().]{6,}$/'],
+        ], [
+            'nama.required' => 'Nama pemasok wajib diisi.',
+            'nama.max' => 'Nama pemasok maksimal 100 karakter.',
+            'kontak.max' => 'Nomor kontak maksimal 20 karakter.',
+            'kontak.regex' => 'Nomor kontak hanya boleh angka, spasi, tanda minus, atau + di depan (misal 0812-3456-7890).',
+        ]);
     }
 
     /**
@@ -471,15 +668,7 @@ class OwnerController extends Controller
     {
         $this->checkOwnerAccess();
 
-        $validated = $request->validate([
-            'nama' => 'required|string|max:255',
-            'kontak' => 'required|string|max:50',
-        ], [
-            'nama.required' => 'Nama pemasok wajib diisi.',
-            'kontak.required' => 'Nomor kontak pemasok wajib diisi.',
-        ]);
-
-        $supplier = Supplier::create($validated);
+        $supplier = Supplier::create($this->validasiPemasok($request));
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
@@ -493,58 +682,111 @@ class OwnerController extends Controller
     }
 
     /**
+     * Frame 5: Edit Pemasok (FR-25)
+     */
+    public function updatePemasok(Request $request, Supplier $supplier)
+    {
+        $this->checkOwnerAccess();
+
+        $lama = $supplier->only(['nama', 'kontak']);
+        $supplier->update($this->validasiPemasok($request));
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'aksi' => 'ubah_pemasok',
+            'tabel' => 'suppliers',
+            'data_lama' => ['id' => $supplier->id] + $lama,
+            'data_baru' => ['id' => $supplier->id] + $supplier->only(['nama', 'kontak']),
+            'waktu' => Carbon::now(),
+        ]);
+
+        if ($request->wantsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => true,
+                'message' => "Pemasok '{$supplier->nama}' berhasil diperbarui.",
+                'data' => $supplier,
+            ]);
+        }
+
+        return redirect()->route('owner.pemasok')->with('success', "Pemasok '{$supplier->nama}' berhasil diperbarui.");
+    }
+
+    /**
+     * Frame 5: Hapus Pemasok (FR-25).
+     * Hanya bila belum dipakai produk maupun riwayat stok masuk, supaya riwayat tidak kehilangan asal barang.
+     */
+    public function destroyPemasok(Request $request, Supplier $supplier)
+    {
+        $this->checkOwnerAccess();
+
+        $jumlahProduk = $supplier->products()->count();
+        $jumlahRiwayat = $supplier->stockMovements()->count();
+
+        if ($jumlahProduk > 0 || $jumlahRiwayat > 0) {
+            $pesan = "Pemasok '{$supplier->nama}' tidak bisa dihapus karena masih tercatat di "
+                . collect([
+                    $jumlahProduk ? "{$jumlahProduk} produk" : null,
+                    $jumlahRiwayat ? "{$jumlahRiwayat} riwayat stok masuk" : null,
+                ])->filter()->implode(' dan ')
+                . '. Ubah pemasok produknya terlebih dahulu.';
+
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => $pesan, 'data' => null], 422);
+            }
+            return redirect()->route('owner.pemasok')->withErrors(['pemasok' => $pesan]);
+        }
+
+        $data = $supplier->only(['id', 'nama', 'kontak']);
+        $supplier->delete();
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'aksi' => 'hapus_pemasok',
+            'tabel' => 'suppliers',
+            'data_lama' => $data,
+            'data_baru' => null,
+            'waktu' => Carbon::now(),
+        ]);
+
+        if ($request->wantsJson() || $request->is('api/*')) {
+            return response()->json(['success' => true, 'message' => "Pemasok '{$data['nama']}' berhasil dihapus.", 'data' => null]);
+        }
+
+        return redirect()->route('owner.pemasok')->with('success', "Pemasok '{$data['nama']}' berhasil dihapus.");
+    }
+
+    /**
      * Frame 6: Halaman Laporan Penjualan (FR-27)
      */
     public function laporan(Request $request)
     {
         $this->checkOwnerAccess();
 
-        $periode = $request->get('periode', 'Bulanan');
-        $range = $request->get('range', '01 Nov - 24 Nov 2026');
+        $r = $this->rentangPeriode($request);
+        $periode = $r['periode'];
+        $range = $r['label'];
+        $tanggalAcuan = $r['acuan']->toDateString();
 
-        // Statistik Sesuai Mockup Frame 6
-        $totalPenjualan = 38420000;
-        $jumlahTransaksi = 1264;
-        $rataRataTransaksi = 30400;
-
-        // Data Tren Penjualan (Line Chart Data)
-        $trendPoints = [
-            ['x' => '1 Nov', 'val' => 45],
-            ['x' => '5 Nov', 'val' => 58],
-            ['x' => '10 Nov', 'val' => 52],
-            ['x' => '15 Nov', 'val' => 70],
-            ['x' => '18 Nov', 'val' => 65],
-            ['x' => '21 Nov', 'val' => 78],
-            ['x' => '24 Nov', 'val' => 88],
-        ];
-
-        // Produk Terlaris (Horizontal Bar)
-        $produkTerlaris = [
-            ['nama' => 'Siomay Ayam', 'porsi' => 490, 'pct' => 100],
-            ['nama' => 'Hakau Udang', 'porsi' => 310, 'pct' => 63],
-            ['nama' => 'Bakpao Coklat', 'porsi' => 180, 'pct' => 37],
-            ['nama' => 'Lumpia Udang', 'porsi' => 150, 'pct' => 30],
-            ['nama' => 'Pangsit Goreng', 'porsi' => 110, 'pct' => 22],
-        ];
-
-        // Perbandingan Periode
-        $perbandingan = [
-            'bulan_ini' => 38420000,
-            'bulan_lalu' => 34110000,
-            'persentase' => '+12.6%',
-            'keterangan' => 'tren penjualan naik, kondisi toko sehat',
-        ];
+        [
+            'totalPenjualan' => $totalPenjualan,
+            'jumlahTransaksi' => $jumlahTransaksi,
+            'rataRataTransaksi' => $rataRataTransaksi,
+            'trendPoints' => $trendPoints,
+            'produkTerlaris' => $produkTerlaris,
+            'perbandingan' => $perbandingan,
+        ] = $this->ringkasanLaporan($r);
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => true,
-                'data' => compact('totalPenjualan', 'jumlahTransaksi', 'rataRataTransaksi', 'trendPoints', 'produkTerlaris', 'perbandingan'),
+                'data' => compact('periode', 'range', 'totalPenjualan', 'jumlahTransaksi', 'rataRataTransaksi', 'trendPoints', 'produkTerlaris', 'perbandingan'),
             ]);
         }
 
         return view('owner.laporan', compact(
             'periode',
             'range',
+            'tanggalAcuan',
             'totalPenjualan',
             'jumlahTransaksi',
             'rataRataTransaksi',
@@ -555,30 +797,56 @@ class OwnerController extends Controller
     }
 
     /**
-     * Ekspor Laporan Excel / CSV (FR-27)
+     * Ekspor Laporan Excel / CSV (FR-27, UAT-09)
+     * Mengikuti periode yang dipilih: ringkasan (total, jumlah transaksi, rata-rata),
+     * produk terlaris, lalu daftar transaksi periode tersebut.
      */
-    public function exportExcel()
+    public function exportExcel(Request $request)
     {
         $this->checkOwnerAccess();
 
-        $filename = 'Laporan_Penjualan_Madam_Dimsum_' . date('Ymd_His') . '.csv';
+        $r = $this->rentangPeriode($request);
+        $ringkasan = $this->ringkasanLaporan($r);
+        $orders = Order::with('user')
+            ->whereBetween('waktu', [$r['mulai'], $r['selesai']])
+            ->orderBy('waktu', 'asc')
+            ->get();
+
+        $filename = 'Laporan_Penjualan_Dimsum_Bang_Jek_' . $r['periode'] . '_' . $r['mulai']->format('Ymd') . '.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
 
-        $orders = Order::with('user')->orderBy('waktu', 'desc')->get();
-
-        $callback = function () use ($orders) {
+        $callback = function () use ($r, $ringkasan, $orders) {
             $handle = fopen('php://output', 'w');
-            fputcsv($handle, ['No. Transaksi', 'Waktu', 'Kasir', 'Total (Rp)', 'Status']);
+            fwrite($handle, "\xEF\xBB\xBF"); // BOM supaya Excel membaca UTF-8
 
+            fputcsv($handle, ['Laporan Penjualan Dimsum Bang Jek']);
+            fputcsv($handle, ['Periode', $r['periode'] . ' - ' . $r['label']]);
+            fputcsv($handle, ['Total Penjualan (Rp)', $ringkasan['totalPenjualan']]);
+            fputcsv($handle, ['Jumlah Transaksi', $ringkasan['jumlahTransaksi']]);
+            fputcsv($handle, ['Rata-rata per Transaksi (Rp)', $ringkasan['rataRataTransaksi']]);
+            fputcsv($handle, ['Dibanding ' . $r['labelLalu'], $ringkasan['perbandingan']['persentase']]);
+            fputcsv($handle, []);
+
+            fputcsv($handle, ['Produk Terlaris']);
+            fputcsv($handle, ['Peringkat', 'Produk', 'Porsi Terjual']);
+            foreach ($ringkasan['produkTerlaris'] as $i => $p) {
+                fputcsv($handle, [$i + 1, $p['nama'], $p['porsi']]);
+            }
+            fputcsv($handle, []);
+
+            fputcsv($handle, ['Daftar Transaksi']);
+            fputcsv($handle, ['No. Transaksi', 'Waktu', 'Kasir', 'Total (Rp)', 'Dibayar (Rp)', 'Kembalian (Rp)', 'Status']);
             foreach ($orders as $o) {
                 fputcsv($handle, [
                     $o->kode,
                     $o->waktu ? $o->waktu->format('Y-m-d H:i') : '-',
                     $o->user->name ?? 'Kasir',
                     $o->total,
+                    $o->dibayar,
+                    $o->kembalian,
                     $o->status,
                 ]);
             }
@@ -732,6 +1000,49 @@ class OwnerController extends Controller
         return view('owner.pengguna', compact('users'));
     }
 
+    /** Aturan & pesan validasi data akun (tambah dan edit). */
+    private function aturanPengguna(?int $abaikanId = null): array
+    {
+        $unik = 'unique:users,username' . ($abaikanId ? ',' . $abaikanId : '');
+
+        return [
+            [
+                'name' => ['required', 'string', 'max:100'],
+                'username' => ['required', 'string', 'min:3', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', $unik],
+                'role' => ['required', 'in:owner,kasir,dapur'],
+            ],
+            [
+                'name.required' => 'Nama lengkap pengguna wajib diisi.',
+                'name.max' => 'Nama maksimal 100 karakter.',
+                'username.required' => 'Username wajib diisi.',
+                'username.min' => 'Username minimal 3 karakter.',
+                'username.max' => 'Username maksimal 50 karakter.',
+                'username.regex' => 'Username hanya boleh huruf, angka, titik, garis bawah, atau tanda minus (tanpa spasi).',
+                'username.unique' => 'Username sudah digunakan, silakan pilih username lain.',
+                'role.required' => 'Peran wajib dipilih.',
+                'role.in' => 'Peran harus Owner, Kasir, atau Dapur.',
+            ],
+        ];
+    }
+
+    private function aturanPassword(): array
+    {
+        return [
+            ['password' => ['required', 'string', 'min:6', 'max:72']],
+            [
+                'password.required' => 'Password wajib diisi.',
+                'password.min' => 'Password minimal 6 karakter.',
+                'password.max' => 'Password maksimal 72 karakter.',
+            ],
+        ];
+    }
+
+    /** Masih adakah owner aktif lain selain $user? Mencegah sistem terkunci tanpa owner. */
+    private function adaOwnerAktifLain(\App\Models\User $user): bool
+    {
+        return \App\Models\User::where('role', 'owner')->where('is_active', true)->where('id', '!=', $user->id)->exists();
+    }
+
     /**
      * Frame 8: Tambah Pengguna Baru (FR-29)
      */
@@ -739,22 +1050,14 @@ class OwnerController extends Controller
     {
         $this->checkOwnerAccess();
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'username' => 'required|string|max:50|unique:users,username',
-            'password' => 'required|string|min:6',
-            'role' => 'required|in:owner,kasir,dapur',
-        ], [
-            'name.required' => 'Nama lengkap pengguna wajib diisi.',
-            'username.required' => 'Username wajib diisi.',
-            'username.unique' => 'Username sudah digunakan, silakan pilih username lain.',
-            'password.min' => 'Password minimal 6 karakter.',
-            'role.required' => 'Peran (Role) wajib dipilih.',
-        ]);
+        $request->merge(['username' => trim((string) $request->input('username'))]);
+        [$aturan, $pesan] = $this->aturanPengguna();
+        [$aturanPw, $pesanPw] = $this->aturanPassword();
+        $validated = $request->validate($aturan + $aturanPw, $pesan + $pesanPw);
 
         $user = \App\Models\User::create([
-            'name' => $validated['name'],
-            'username' => trim($validated['username']),
+            'name' => trim($validated['name']),
+            'username' => $validated['username'],
             'password' => bcrypt($validated['password']),
             'role' => $validated['role'],
             'is_active' => true,
@@ -765,11 +1068,61 @@ class OwnerController extends Controller
             'aksi' => 'tambah_pengguna',
             'tabel' => 'users',
             'data_lama' => null,
-            'data_baru' => ['id' => $user->id, 'name' => $user->name, 'role' => $user->role],
+            'data_baru' => ['id' => $user->id, 'name' => $user->name, 'username' => $user->username, 'role' => $user->role],
             'waktu' => Carbon::now(),
         ]);
 
         return redirect()->route('owner.pengguna')->with('success', "Pengguna '{$user->name}' berhasil ditambahkan!");
+    }
+
+    /**
+     * Frame 8: Edit Pengguna - nama, username, peran (FR-29, BR-11)
+     */
+    public function updatePengguna(Request $request, \App\Models\User $user)
+    {
+        $this->checkOwnerAccess();
+
+        $request->merge(['username' => trim((string) $request->input('username'))]);
+        [$aturan, $pesan] = $this->aturanPengguna($user->id);
+        $validated = $request->validate($aturan, $pesan);
+
+        if ($user->role === 'owner' && $validated['role'] !== 'owner') {
+            if ($user->id === Auth::id()) {
+                return back()->withErrors(['role' => 'Anda tidak dapat mengubah peran akun Anda sendiri.'])->withInput();
+            }
+            if ($user->is_active && ! $this->adaOwnerAktifLain($user)) {
+                return back()->withErrors(['role' => 'Harus ada minimal satu owner aktif.'])->withInput();
+            }
+        }
+
+        $lama = $user->only(['name', 'username', 'role']);
+        $user->fill([
+            'name' => trim($validated['name']),
+            'username' => $validated['username'],
+            'role' => $validated['role'],
+        ]);
+
+        if (! $user->isDirty()) {
+            return redirect()->route('owner.pengguna')->with('success', 'Tidak ada perubahan pada akun ' . $user->name . '.');
+        }
+
+        $user->save();
+
+        // Peran berubah: token API lama dicabut supaya hak akses lama tidak terbawa
+        if ($lama['role'] !== $user->role) {
+            $user->tokens()->delete();
+        }
+
+        ActivityLog::create([
+            'user_id' => Auth::id(),
+            'aksi' => 'ubah_pengguna',
+            'tabel' => 'users',
+            'data_lama' => ['id' => $user->id] + $lama,
+            'data_baru' => ['id' => $user->id] + $user->only(['name', 'username', 'role']),
+            'waktu' => Carbon::now(),
+        ]);
+
+        return redirect()->route('owner.pengguna')->with('success', "Akun '{$user->name}' berhasil diperbarui.");
     }
 
     /**
@@ -783,22 +1136,29 @@ class OwnerController extends Controller
         if ($user->id === Auth::id()) {
             return back()->withErrors(['error' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.']);
         }
+        if ($user->is_active && $user->role === 'owner' && ! $this->adaOwnerAktifLain($user)) {
+            return back()->withErrors(['error' => 'Harus ada minimal satu owner aktif.']);
+        }
 
         $user->is_active = !$user->is_active;
         $user->save();
 
-        $statusText = $user->is_active ? 'diaktifkan kembali' : 'dinonaktifkan (UAT-10)';
+        if (! $user->is_active) {
+            $user->tokens()->delete();
+        }
+
+        $statusText = $user->is_active ? 'diaktifkan kembali' : 'dinonaktifkan';
 
         ActivityLog::create([
             'user_id' => Auth::id(),
             'aksi' => 'ubah_status_pengguna',
             'tabel' => 'users',
-            'data_lama' => ['is_active' => !$user->is_active],
-            'data_baru' => ['is_active' => $user->is_active],
+            'data_lama' => ['id' => $user->id, 'is_active' => !$user->is_active],
+            'data_baru' => ['id' => $user->id, 'is_active' => $user->is_active],
             'waktu' => Carbon::now(),
         ]);
 
-        return redirect()->route('owner.pengguna')->with('success', "Akun '{$user->name}' berhasil {$statusText}!");
+        return redirect()->route('owner.pengguna')->with('success', "Akun '{$user->name}' berhasil {$statusText}.");
     }
 
     /**
@@ -808,33 +1168,39 @@ class OwnerController extends Controller
     {
         $this->checkOwnerAccess();
 
-        $newPassword = $request->input('password', 'password123');
-        $user->password = bcrypt($newPassword);
+        [$aturanPw, $pesanPw] = $this->aturanPassword();
+        $validated = $request->validate($aturanPw, $pesanPw);
+
+        $user->password = bcrypt($validated['password']);
         $user->save();
+
+        // Sesi API lama tidak berlaku lagi setelah password diganti
+        $user->tokens()->delete();
 
         ActivityLog::create([
             'user_id' => Auth::id(),
             'aksi' => 'reset_password',
             'tabel' => 'users',
             'data_lama' => null,
-            'data_baru' => ['username' => $user->username],
+            'data_baru' => ['id' => $user->id, 'username' => $user->username],
             'waktu' => Carbon::now(),
         ]);
 
-        return redirect()->route('owner.pengguna')->with('success', "Password akun '{$user->name}' berhasil di-reset menjadi '{$newPassword}'.");
+        return redirect()->route('owner.pengguna')->with('success', "Password akun '{$user->name}' berhasil diganti. Sampaikan password baru langsung ke pemilik akun.");
     }
 
     /**
      * Frame 9: Pencadangan Data (FR-30)
      */
-    public function pencadangan(Request $request)
+    public function pencadangan(Request $request, BackupService $service)
     {
         $this->checkOwnerAccess();
 
-        $backups = \App\Models\Backup::orderBy('waktu', 'desc')->get();
-        $frekuensi = \App\Models\Setting::where('kunci', 'backup_frekuensi')->value('nilai') ?? 'Harian';
-        $jam = \App\Models\Setting::where('kunci', 'backup_jam')->value('nilai') ?? '02:00';
-        $terakhir = $backups->first();
+        $backups = Backup::orderBy('waktu', 'desc')->orderBy('id', 'desc')->get();
+        [$frekuensi, $jam] = $service->jadwal();
+        $terakhir = $backups->firstWhere('status', 'berhasil');
+        $jadwalBerikutnya = $service->jadwalBerikutnya();
+        $fileTersedia = $backups->mapWithKeys(fn ($b) => [$b->id => $service->fileAda($b)]);
 
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
@@ -842,28 +1208,21 @@ class OwnerController extends Controller
                 'backups' => $backups,
                 'frekuensi' => $frekuensi,
                 'jam' => $jam,
+                'jadwal_berikutnya' => $jadwalBerikutnya->toIso8601String(),
             ]);
         }
 
-        return view('owner.pencadangan', compact('backups', 'frekuensi', 'jam', 'terakhir'));
+        return view('owner.pencadangan', compact('backups', 'frekuensi', 'jam', 'terakhir', 'jadwalBerikutnya', 'fileTersedia'));
     }
 
     /**
-     * Frame 9: Eksekusi Cadangkan Sekarang (Manual Backup - FR-30)
+     * Frame 9: Cadangkan Sekarang (Manual Backup - FR-30)
      */
-    public function createBackup(Request $request)
+    public function createBackup(Request $request, BackupService $service)
     {
         $this->checkOwnerAccess();
 
-        $filename = 'backups/backup_' . Carbon::now()->format('Y_m_d_His') . '.sqlite';
-
-        $backup = \App\Models\Backup::create([
-            'waktu' => Carbon::now(),
-            'ukuran_kb' => 1200,
-            'jenis' => 'manual',
-            'status' => 'berhasil',
-            'file_path' => $filename,
-        ]);
+        $backup = $service->buat('manual');
 
         ActivityLog::create([
             'user_id' => Auth::id(),
@@ -874,7 +1233,58 @@ class OwnerController extends Controller
             'waktu' => Carbon::now(),
         ]);
 
-        return redirect()->route('owner.pencadangan')->with('success', 'Pencadangan database berhasil dibuat!');
+        if ($backup->status !== 'berhasil') {
+            return redirect()->route('owner.pencadangan')
+                ->withErrors(['backup' => 'Pencadangan gagal. Coba lagi atau periksa ruang penyimpanan server.']);
+        }
+
+        return redirect()->route('owner.pencadangan')->with('success', 'Cadangan data berhasil dibuat (' . $backup->ukuran_kb . ' KB).');
+    }
+
+    /**
+     * Frame 9: Unduh file cadangan (FR-30)
+     */
+    public function downloadBackup(Backup $backup, BackupService $service)
+    {
+        $this->checkOwnerAccess();
+
+        if (! $service->fileAda($backup)) {
+            return redirect()->route('owner.pencadangan')->withErrors(['backup' => 'File cadangan tidak ditemukan atau cadangan ini gagal dibuat.']);
+        }
+
+        return response()->download($service->pathAbsolut($backup), basename($backup->file_path), [
+            'Content-Type' => 'application/json',
+        ]);
+    }
+
+    /**
+     * Frame 9: Pulihkan data dari cadangan (FR-30, BR-11)
+     */
+    public function restoreBackup(Request $request, Backup $backup, BackupService $service)
+    {
+        $this->checkOwnerAccess();
+
+        $request->validate([
+            'konfirmasi' => ['required', 'in:PULIHKAN'],
+        ], [
+            'konfirmasi.required' => 'Ketik PULIHKAN untuk mengonfirmasi pemulihan.',
+            'konfirmasi.in' => 'Ketik PULIHKAN (huruf besar) untuk mengonfirmasi pemulihan.',
+        ]);
+
+        try {
+            $pengaman = $service->pulihkan($backup, Auth::id());
+        } catch (\RuntimeException $e) {
+            return redirect()->route('owner.pencadangan')->withErrors(['backup' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->route('owner.pencadangan')->withErrors(['backup' => 'Pemulihan gagal. Data tidak diubah.']);
+        }
+
+        $tanggal = $backup->waktu ? $backup->waktu->format('d M Y H:i') : '';
+        return redirect()->route('owner.pencadangan')->with(
+            'success',
+            "Data berhasil dipulihkan ke kondisi {$tanggal}. Kondisi sebelumnya disimpan sebagai cadangan " . $pengaman->waktu->format('d M Y H:i') . '.'
+        );
     }
 
     /**
@@ -884,11 +1294,18 @@ class OwnerController extends Controller
     {
         $this->checkOwnerAccess();
 
-        $frekuensi = $request->input('frekuensi', 'Harian');
-        $jam = $request->input('jam', '02:00');
+        $data = $request->validate([
+            'frekuensi' => ['required', 'in:' . implode(',', BackupService::FREKUENSI)],
+            'jam' => ['required', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'],
+        ], [
+            'frekuensi.required' => 'Frekuensi wajib dipilih.',
+            'frekuensi.in' => 'Frekuensi harus Harian, Mingguan, atau Bulanan.',
+            'jam.required' => 'Jam wajib dipilih.',
+            'jam.regex' => 'Format jam tidak valid.',
+        ]);
 
-        \App\Models\Setting::updateOrCreate(['kunci' => 'backup_frekuensi'], ['nilai' => $frekuensi]);
-        \App\Models\Setting::updateOrCreate(['kunci' => 'backup_jam'], ['nilai' => $jam]);
+        \App\Models\Setting::updateOrCreate(['kunci' => 'backup_frekuensi'], ['nilai' => $data['frekuensi']]);
+        \App\Models\Setting::updateOrCreate(['kunci' => 'backup_jam'], ['nilai' => $data['jam']]);
 
         return redirect()->route('owner.pencadangan')->with('success', 'Jadwal pencadangan otomatis berhasil diperbarui!');
     }

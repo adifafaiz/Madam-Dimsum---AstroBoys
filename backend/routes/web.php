@@ -11,11 +11,11 @@ Route::get('/', function () {
 });
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Halaman Khusus Owner (Mockup Frame 1 s.d. 9)
-Route::middleware('auth')->prefix('owner')->group(function () {
+Route::middleware(['auth', 'role:owner'])->prefix('owner')->group(function () {
     Route::get('/dashboard', [OwnerController::class, 'dashboard'])->name('owner.dashboard');
     Route::get('/produk', [OwnerController::class, 'produk'])->name('owner.produk');
     Route::post('/produk', [OwnerController::class, 'storeProduk'])->name('owner.produk.store');
@@ -31,6 +31,8 @@ Route::middleware('auth')->prefix('owner')->group(function () {
     // Frame 5: Pemasok & Kebutuhan Stok
     Route::get('/pemasok', [OwnerController::class, 'pemasok'])->name('owner.pemasok');
     Route::post('/pemasok', [OwnerController::class, 'storePemasok'])->name('owner.pemasok.store');
+    Route::post('/pemasok/{supplier}', [OwnerController::class, 'updatePemasok'])->name('owner.pemasok.update');
+    Route::post('/pemasok/{supplier}/hapus', [OwnerController::class, 'destroyPemasok'])->name('owner.pemasok.destroy');
 
     // Frame 6: Laporan Penjualan & Ekspor
     Route::get('/laporan', [OwnerController::class, 'laporan'])->name('owner.laporan');
@@ -43,6 +45,7 @@ Route::middleware('auth')->prefix('owner')->group(function () {
     // Frame 8: Pengguna & Hak Akses
     Route::get('/pengguna', [OwnerController::class, 'pengguna'])->name('owner.pengguna');
     Route::post('/pengguna', [OwnerController::class, 'storePengguna'])->name('owner.pengguna.store');
+    Route::post('/pengguna/{user}', [OwnerController::class, 'updatePengguna'])->name('owner.pengguna.update');
     Route::post('/pengguna/{user}/toggle', [OwnerController::class, 'toggleStatusPengguna'])->name('owner.pengguna.toggle');
     Route::post('/pengguna/{user}/reset', [OwnerController::class, 'resetPasswordPengguna'])->name('owner.pengguna.reset');
 
@@ -50,10 +53,12 @@ Route::middleware('auth')->prefix('owner')->group(function () {
     Route::get('/pencadangan', [OwnerController::class, 'pencadangan'])->name('owner.pencadangan');
     Route::post('/pencadangan', [OwnerController::class, 'createBackup'])->name('owner.pencadangan.store');
     Route::post('/pencadangan/schedule', [OwnerController::class, 'updateBackupSchedule'])->name('owner.pencadangan.schedule');
+    Route::get('/pencadangan/{backup}/unduh', [OwnerController::class, 'downloadBackup'])->name('owner.pencadangan.unduh');
+    Route::post('/pencadangan/{backup}/pulihkan', [OwnerController::class, 'restoreBackup'])->name('owner.pencadangan.pulihkan');
 });
 
 // Halaman Khusus Dapur (Mockup Dapur Frame 1 s.d. 4)
-Route::middleware('auth')->prefix('dapur')->group(function () {
+Route::middleware(['auth', 'role:dapur'])->prefix('dapur')->group(function () {
     // Frame 1: Antrian Pesanan
     Route::get('/antrian', [DapurController::class, 'antrian'])->name('dapur.antrian');
     Route::post('/antrian/{order}', [DapurController::class, 'updateStatusPesanan'])->name('dapur.antrian.update');
@@ -70,7 +75,7 @@ Route::middleware('auth')->prefix('dapur')->group(function () {
 });
 
 // Halaman Khusus Kasir (Mockup Kasir Frame 1 s.d. 4)
-Route::middleware('auth')->prefix('kasir')->group(function () {
+Route::middleware(['auth', 'role:kasir'])->prefix('kasir')->group(function () {
     // Frame 1 & 2: Pencatatan Transaksi & Modal Sukses
     Route::get('/transaksi', [KasirController::class, 'transaksi'])->name('kasir.transaksi');
     Route::post('/transaksi', [KasirController::class, 'storeTransaksi'])->name('kasir.transaksi.store');

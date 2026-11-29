@@ -3,160 +3,218 @@
 @section('title', 'Pencadangan Data - Owner')
 @section('page_title', 'Pencadangan Data')
 
-@section('content')
-<div class="space-y-6 max-w-7xl">
+@php
+    $ukuran = fn ($kb) => $kb >= 1024 ? number_format($kb / 1024, 1, ',', '.') . ' MB' : number_format($kb, 0, ',', '.') . ' KB';
+    $gagalTerakhir = $backups->first() && $backups->first()->status === 'gagal';
+@endphp
 
-    <!-- ==================== BAGIAN ATAS: 2 KARTU STATUS & JADWAL (FRAME 9) ==================== -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-        
-        <!-- Kartu Kiri: Pencadangan Data Manual -->
-        <div class="bg-white p-6 rounded-2xl border border-[#EADFD3] shadow-sm flex flex-col justify-between">
-            <div>
-                <h4 class="text-sm font-bold text-stone-900 mb-2">Pencadangan Data</h4>
-                <p class="text-xs text-stone-500">
-                    Terakhir dicadangkan: <b class="text-stone-800">{{ $terakhir && $terakhir->waktu ? $terakhir->waktu->format('d M Y, H:i') : '24 Nov 2026, 02:00' }}</b>
-                </p>
-                <div class="mt-2.5">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#2E8B57]/10 text-[#2E8B57] text-xs font-semibold border border-[#2E8B57]/20">
-                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
-                        <span>Berhasil</span>
-                    </span>
+@section('content')
+<div class="space-y-6">
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+
+        <!-- ==================== CADANGKAN MANUAL ==================== -->
+        <section class="kartu p-6 flex flex-col" aria-labelledby="judulManual">
+            <div class="flex items-start gap-4 flex-1">
+                <span class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 {{ $terakhir ? 'bg-[#E6F3EB] text-[#2E7D4F]' : 'bg-[#FCF1E3] text-[#A15C07]' }}">
+                    <i data-lucide="{{ $terakhir ? 'shield-check' : 'shield-alert' }}" class="!w-6 !h-6"></i>
+                </span>
+                <div>
+                    <h3 id="judulManual" class="kartu-judul">Pencadangan Data</h3>
+                    @if($terakhir)
+                        <p class="text-brand-secondary mt-1">
+                            Cadangan terakhir
+                            <b class="text-brand-ink font-semibold">{{ $terakhir->waktu->locale('id')->translatedFormat('j M Y, H:i') }}</b>
+                            &middot; {{ $ukuran($terakhir->ukuran_kb) }}
+                        </p>
+                    @else
+                        <p class="text-brand-secondary mt-1">Belum ada cadangan yang berhasil. Buat cadangan pertama sekarang.</p>
+                    @endif
+                    @if($gagalTerakhir)
+                        <span class="mt-2 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-[#FCE6E3] text-[#B0261D] text-[13px] font-semibold">
+                            <i data-lucide="triangle-alert" class="!w-3.5 !h-3.5"></i> Percobaan terakhir gagal
+                        </span>
+                    @endif
+                    <p class="text-[15px] text-brand-secondary mt-2 flex flex-wrap items-center gap-1.5">
+                        <i data-lucide="calendar-clock" class="!w-4 !h-4"></i>
+                        Otomatis berikutnya: <b class="text-brand-ink font-semibold">{{ $jadwalBerikutnya->locale('id')->translatedFormat('l, j M Y H:i') }}</b>
+                    </p>
                 </div>
             </div>
 
-            <!-- Tombol Cadangkan Sekarang -->
             <form action="{{ route('owner.pencadangan.store') }}" method="POST" class="pt-6">
                 @csrf
-                <button 
-                    type="submit" 
-                    class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-red hover:bg-brand-redHover text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2"
-                >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                    <span>Cadangkan Sekarang</span>
+                <button type="submit" class="btn btn-primary btn-lg" data-loading-text="Mencadangkan…">
+                    <i data-lucide="database-backup"></i> Cadangkan Sekarang
                 </button>
             </form>
-        </div>
+        </section>
 
-        <!-- Kartu Kanan: Jadwal Otomatis -->
-        <div class="bg-white p-6 rounded-2xl border border-[#EADFD3] shadow-sm flex flex-col justify-between">
-            <h4 class="text-sm font-bold text-stone-900 mb-2">Jadwal Otomatis</h4>
+        <!-- ==================== JADWAL OTOMATIS ==================== -->
+        <section class="kartu p-6 flex flex-col" aria-labelledby="judulJadwal">
+            <div class="flex items-start gap-4">
+                <span class="w-12 h-12 rounded-full bg-brand-lightBg border border-brand-border text-brand-secondary flex items-center justify-center shrink-0">
+                    <i data-lucide="clock" class="!w-6 !h-6"></i>
+                </span>
+                <div>
+                    <h3 id="judulJadwal" class="kartu-judul">Jadwal Otomatis</h3>
+                    <p class="text-brand-secondary mt-1">Harian: tiap hari &middot; Mingguan: tiap Senin &middot; Bulanan: tiap tanggal 1.</p>
+                </div>
+            </div>
 
-            <form action="{{ route('owner.pencadangan.schedule') }}" method="POST" class="space-y-4">
+            <form action="{{ route('owner.pencadangan.schedule') }}" method="POST" class="mt-5 flex flex-col sm:flex-row sm:items-end gap-3">
                 @csrf
-                <div class="grid grid-cols-2 gap-3.5">
-                    <div>
-                        <label for="frekuensi" class="block text-xs font-semibold text-stone-600 mb-1.5">Frekuensi</label>
-                        <select 
-                            name="frekuensi" 
-                            id="frekuensi" 
-                            class="w-full px-3 py-2 bg-white border border-[#EADFD3] rounded-lg text-xs font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-brand-red cursor-pointer"
-                        >
-                            <option value="Harian" {{ $frekuensi === 'Harian' ? 'selected' : '' }}>Harian</option>
-                            <option value="Mingguan" {{ $frekuensi === 'Mingguan' ? 'selected' : '' }}>Mingguan</option>
-                            <option value="Bulanan" {{ $frekuensi === 'Bulanan' ? 'selected' : '' }}>Bulanan</option>
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="jam" class="block text-xs font-semibold text-stone-600 mb-1.5">Jam</label>
-                        <select 
-                            name="jam" 
-                            id="jam" 
-                            class="w-full px-3 py-2 bg-white border border-[#EADFD3] rounded-lg text-xs font-medium text-stone-800 focus:outline-none focus:ring-1 focus:ring-brand-red cursor-pointer"
-                        >
-                            <option value="00:00" {{ $jam === '00:00' ? 'selected' : '' }}>00:00</option>
-                            <option value="01:00" {{ $jam === '01:00' ? 'selected' : '' }}>01:00</option>
-                            <option value="02:00" {{ $jam === '02:00' ? 'selected' : '' }}>02:00</option>
-                            <option value="03:00" {{ $jam === '03:00' ? 'selected' : '' }}>03:00</option>
-                        </select>
-                    </div>
+                <div class="flex-1">
+                    <label for="frekuensi" class="label">Frekuensi</label>
+                    <select name="frekuensi" id="frekuensi" class="field">
+                        <option value="Harian" {{ $frekuensi === 'Harian' ? 'selected' : '' }}>Harian</option>
+                        <option value="Mingguan" {{ $frekuensi === 'Mingguan' ? 'selected' : '' }}>Mingguan</option>
+                        <option value="Bulanan" {{ $frekuensi === 'Bulanan' ? 'selected' : '' }}>Bulanan</option>
+                    </select>
                 </div>
-
-                <div class="pt-2 text-right">
-                    <button 
-                        type="submit" 
-                        class="px-4 py-2 rounded-lg border border-[#EADFD3] bg-white hover:bg-stone-50 text-xs font-semibold text-stone-700 shadow-sm transition"
-                    >
-                        Simpan Jadwal
-                    </button>
+                <div class="flex-1">
+                    <label for="jam" class="label">Jam</label>
+                    <select name="jam" id="jam" class="field">
+                        @for($h = 0; $h < 24; $h++)
+                            @php $opsiJam = sprintf('%02d:00', $h); @endphp
+                            <option value="{{ $opsiJam }}" {{ $jam === $opsiJam ? 'selected' : '' }}>{{ $opsiJam }}</option>
+                        @endfor
+                        @if(!str_ends_with($jam, ':00'))
+                            <option value="{{ $jam }}" selected>{{ $jam }}</option>
+                        @endif
+                    </select>
                 </div>
+                <button type="submit" class="btn btn-secondary btn-lg" data-loading-text="Menyimpan…">
+                    <i data-lucide="check" class="!w-4 !h-4"></i> Simpan Jadwal
+                </button>
             </form>
-        </div>
-
+        </section>
     </div>
 
-    <!-- ==================== TABEL RIWAYAT CADANGAN (FRAME 9 BAWAH) ==================== -->
-    <div class="bg-white rounded-2xl border border-[#EADFD3] shadow-sm overflow-hidden">
-        <div class="p-5 border-b border-[#EADFD3]">
-            <h4 class="text-sm font-bold text-stone-900">Riwayat Cadangan</h4>
-            <p class="text-xs text-stone-400 mt-0.5">Daftar arsip cadangan basis data yang dapat diunduh dan dipulihkan</p>
+    <!-- ==================== RIWAYAT CADANGAN ==================== -->
+    <section class="kartu overflow-hidden" aria-labelledby="judulRiwayatCadangan">
+        <div class="px-6 py-5 border-b border-brand-border">
+            <h3 id="judulRiwayatCadangan" class="kartu-judul">Riwayat Cadangan</h3>
+            <p class="text-[15px] text-brand-secondary">Daftar arsip cadangan basis data yang dapat diunduh dan dipulihkan</p>
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="bg-[#FAF7F2] text-stone-500 font-bold border-b border-[#EADFD3]">
+            <table class="tabel">
+                <thead>
                     <tr>
-                        <th class="py-3.5 px-6">Tanggal</th>
-                        <th class="py-3.5 px-6">Ukuran</th>
-                        <th class="py-3.5 px-6">Jenis</th>
-                        <th class="py-3.5 px-6">Status</th>
-                        <th class="py-3.5 px-6 text-right">Aksi</th>
+                        <th>Tanggal</th>
+                        <th class="text-right">Ukuran</th>
+                        <th>Jenis</th>
+                        <th>Status</th>
+                        <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-[#EADFD3] text-stone-800 font-medium">
+                <tbody>
                     @forelse($backups as $b)
-                        <tr class="hover:bg-stone-50/70 transition">
-                            <!-- Tanggal -->
-                            <td class="py-4 px-6 font-semibold text-stone-900">
-                                {{ $b->waktu ? $b->waktu->format('d M Y H:i') : '-' }}
-                            </td>
-
-                            <!-- Ukuran -->
-                            <td class="py-4 px-6 text-stone-600">
-                                {{ number_format($b->ukuran_kb / 1000, 1) }} MB
-                            </td>
-
-                            <!-- Jenis (Otomatis / Manual) -->
-                            <td class="py-4 px-6 capitalize">
-                                {{ $b->jenis }}
-                            </td>
-
-                            <!-- Status -->
-                            <td class="py-4 px-6">
-                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-[#2E8B57] bg-[#2E8B57]/10 border border-[#2E8B57]/20">
-                                    Berhasil
+                        <tr>
+                            <td class="font-semibold whitespace-nowrap">{{ $b->waktu ? $b->waktu->locale('id')->translatedFormat('j M Y H:i') : '-' }}</td>
+                            <td class="text-right text-brand-secondary whitespace-nowrap">{{ $b->status === 'gagal' ? '-' : $ukuran($b->ukuran_kb) }}</td>
+                            <td>
+                                <span class="inline-flex items-center gap-1.5 capitalize">
+                                    <i data-lucide="{{ $b->jenis === 'otomatis' ? 'clock' : 'hand' }}" class="!w-4 !h-4 text-brand-secondary"></i>
+                                    {{ $b->jenis }}
                                 </span>
                             </td>
-
-                            <!-- Aksi (Unduh · Pulihkan) -->
-                            <td class="py-4 px-6 text-right whitespace-nowrap">
-                                <button 
-                                    type="button" 
-                                    onclick="alert('Mengunduh arsip cadangan {{ $b->file_path }}...')" 
-                                    class="text-xs font-semibold text-stone-600 hover:text-stone-900 hover:underline"
-                                >
-                                    Unduh
-                                </button>
-                                <span class="text-stone-300 mx-1.5">&middot;</span>
-                                <button 
-                                    type="button" 
-                                    onclick="alert('Fitur Pulihkan (FR-30): Memulihkan database ke kondisi tanggal {{ $b->waktu ? $b->waktu->format('d M Y H:i') : '' }}.')" 
-                                    class="text-xs font-semibold text-brand-red hover:underline"
-                                >
-                                    Pulihkan
-                                </button>
+                            <td>
+                                @if($b->status === 'gagal')
+                                    <span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[13px] font-semibold bg-[#FCE6E3] text-[#B0261D]">
+                                        <i data-lucide="x" class="!w-3.5 !h-3.5"></i> Gagal
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[13px] font-semibold bg-[#E6F3EB] text-[#2E7D4F]">
+                                        <i data-lucide="check" class="!w-3.5 !h-3.5"></i> Berhasil
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="text-right whitespace-nowrap">
+                                @if($fileTersedia[$b->id] ?? false)
+                                    <div class="inline-flex items-center gap-1">
+                                        <a href="{{ route('owner.pencadangan.unduh', $b) }}" class="btn btn-ghost btn-sm">
+                                            <i data-lucide="download" class="!w-4 !h-4"></i> Unduh
+                                        </a>
+                                        <button type="button" class="btn btn-ghost btn-sm !text-brand-red"
+                                                onclick="bukaPulihkan(this)"
+                                                data-url="{{ route('owner.pencadangan.pulihkan', $b) }}"
+                                                data-waktu="{{ $b->waktu ? $b->waktu->locale('id')->translatedFormat('l, j F Y') . ' pukul ' . $b->waktu->format('H:i') : '' }}">
+                                            <i data-lucide="rotate-ccw" class="!w-4 !h-4"></i> Pulihkan
+                                        </button>
+                                    </div>
+                                @else
+                                    <span class="text-[13px] text-brand-secondary">File tidak tersedia</span>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-8 text-center text-stone-400">Belum ada riwayat cadangan.</td>
+                            <td colspan="5">
+                                <div class="kosong">
+                                    <i data-lucide="database"></i>
+                                    <p class="kosong-judul">Belum ada cadangan</p>
+                                    <p class="kosong-sub">Tekan "Cadangkan Sekarang" untuk membuat cadangan pertama.</p>
+                                </div>
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
 
+</div>
+
+<!-- ==================== MODAL PULIHKAN ==================== -->
+<div id="modalPulihkan" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="judulPulihkan">
+    <div class="modal-panel max-w-lg">
+        <div class="modal-kepala">
+            <h3 id="judulPulihkan" class="kartu-judul flex items-center gap-2"><i data-lucide="rotate-ccw" class="text-brand-red"></i> Pulihkan Data</h3>
+            <button type="button" onclick="tutupPulihkan()" class="btn btn-ghost btn-sm" aria-label="Tutup"><i data-lucide="x"></i></button>
+        </div>
+        <form id="formPulihkan" method="POST" action="">
+            @csrf
+            <div class="modal-isi space-y-4">
+                <p>Semua data (produk, stok, transaksi, pemasok, pengguna, log aktivitas) akan dikembalikan ke kondisi
+                    <b id="waktuPulihkan" class="text-brand-ink"></b>.</p>
+                <div class="px-4 py-3 rounded border border-[#F2D3CE] bg-[#FCF1EF] text-[15px] text-[#8E2A22] flex gap-3">
+                    <i data-lucide="triangle-alert" class="shrink-0 mt-0.5"></i>
+                    <span>Data yang dicatat setelah waktu tersebut akan hilang. Sebelum memulihkan, kondisi saat ini otomatis dicadangkan dulu, jadi masih bisa dikembalikan.</span>
+                </div>
+                <div>
+                    <label for="konfirmasi" class="label">Ketik <b>PULIHKAN</b> untuk melanjutkan</label>
+                    <input type="text" name="konfirmasi" id="konfirmasi" class="field" autocomplete="off" required oninput="cekKonfirmasi()">
+                </div>
+            </div>
+            <div class="modal-kaki">
+                <button type="button" onclick="tutupPulihkan()" class="btn btn-secondary">Batal</button>
+                <button type="submit" id="tombolPulihkan" class="btn btn-danger" data-loading-text="Memulihkan…" disabled>
+                    <i data-lucide="rotate-ccw" class="!w-4 !h-4"></i> Pulihkan Data
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 @endsection
 
+@push('scripts')
+<script>
+    const modalPulihkan = document.getElementById('modalPulihkan');
+    function bukaPulihkan(tombol) {
+        document.getElementById('formPulihkan').action = tombol.dataset.url;
+        document.getElementById('waktuPulihkan').textContent = tombol.dataset.waktu;
+        document.getElementById('konfirmasi').value = '';
+        cekKonfirmasi();
+        modalPulihkan.classList.remove('hidden');
+        setTimeout(() => document.getElementById('konfirmasi').focus(), 30);
+    }
+    function tutupPulihkan() { modalPulihkan.classList.add('hidden'); }
+    function cekKonfirmasi() {
+        document.getElementById('tombolPulihkan').disabled = document.getElementById('konfirmasi').value.trim() !== 'PULIHKAN';
+    }
+    modalPulihkan.addEventListener('click', e => { if (e.target === modalPulihkan) tutupPulihkan(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupPulihkan(); });
+</script>
+@endpush

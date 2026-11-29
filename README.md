@@ -1,6 +1,6 @@
-# Madam Dimsum - Sistem Pencatatan Stok & Penjualan
+# Dimsum Bang Jek - Sistem Pencatatan Stok & Penjualan
 
-Aplikasi web manajemen dan pencatatan stok & penjualan Madam Dimsum dengan arsitektur terpisah antara **Backend** dan **Frontend** untuk memudahkan pengecekan, pengembangan, dan kolaborasi tim.
+Aplikasi web manajemen dan pencatatan stok & penjualan Dimsum Bang Jek dengan arsitektur terpisah antara **Backend** dan **Frontend** untuk memudahkan pengecekan, pengembangan, dan kolaborasi tim.
 
 ---
 
