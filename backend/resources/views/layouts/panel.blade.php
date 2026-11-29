@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', $peran) - Madam Dimsum</title>
+    <title>@yield('title', $peran) - Dimsum Bang Jek</title>
     @include('partials.head')
     @stack('styles')
 </head>
@@ -18,7 +18,7 @@
             <div class="h-[72px] flex items-center gap-3 px-5 border-b border-white/[0.06]">
                 @include('partials.logo', ['class' => 'w-10 h-10 p-0.5'])
                 <div class="leading-tight">
-                    <p class="font-display text-[17px] font-semibold">Madam Dimsum</p>
+                    <p class="font-display text-[17px] font-semibold">Dimsum Bang Jek</p>
                     <p class="text-xs text-white/45">{{ $peran }}</p>
                 </div>
             </div>

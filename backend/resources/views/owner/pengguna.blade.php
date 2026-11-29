@@ -15,7 +15,7 @@
         <div class="px-6 py-5 border-b border-brand-border flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h3 id="judulPengguna" class="kartu-judul">Daftar Akun Pengguna</h3>
-                <p class="text-[15px] text-brand-secondary">Kelola kredensial dan hak akses karyawan Madam Dimsum</p>
+                <p class="text-[15px] text-brand-secondary">Kelola kredensial dan hak akses karyawan Dimsum Bang Jek</p>
             </div>
             <button type="button" onclick="openModalTambahPengguna()" class="btn btn-primary">
                 <i data-lucide="user-plus"></i> Tambah Pengguna

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Akses Ditolak - Madam Dimsum</title>
+    <title>Akses Ditolak - Dimsum Bang Jek</title>
     @include('partials.head')
 </head>
 <body class="bg-brand-lightBg antialiased min-h-screen relative overflow-x-hidden">

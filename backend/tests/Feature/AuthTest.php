@@ -35,7 +35,7 @@ class AuthTest extends TestCase
     {
         $response = $this->get('/login');
         $response->assertStatus(200);
-        $response->assertSee('Madam Dimsum');
+        $response->assertSee('Dimsum Bang Jek');
         $response->assertSee('Produksi tertata, stok terjaga');
     }
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Struk {{ $order->kode }} - Madam Dimsum</title>
+    <title>Struk {{ $order->kode }} - Dimsum Bang Jek</title>
     {{-- Sengaja tanpa CDN: halaman cetak harus langsung siap dicetak. --}}
     <style>
         * { box-sizing: border-box; }
@@ -26,7 +26,7 @@
         .tengah { text-align: center; }
         .tebal { font-weight: bold; }
         .kecil { font-size: 11px; }
-        .logo { width: 56px; height: 56px; object-fit: contain; filter: grayscale(1) contrast(1.2); margin-bottom: 6px; }
+        .logo { display: inline-block; width: 56px; height: 56px; object-fit: contain; filter: grayscale(1) contrast(1.2); margin-bottom: 6px; }
         .garis { border: 0; border-top: 1px dashed #000; margin: 10px 0; }
         .baris { display: flex; justify-content: space-between; gap: 8px; }
         .item { margin-bottom: 6px; }
@@ -61,9 +61,8 @@
         @endif
 
         <div class="tengah">
-            @php $logoFile = file_exists(public_path('images/logo.png')) ? 'images/logo.png' : 'images/logo-madam-dimsum.jpg'; @endphp
-            <img src="{{ asset($logoFile) }}" alt="" class="logo">
-            <div class="tebal" style="font-size: 16px; letter-spacing: .06em;">MADAM DIMSUM</div>
+            @include('partials.logo', ['class' => 'logo'])
+            <div class="tebal" style="font-size: 16px; letter-spacing: .06em;">DIMSUM BANG JEK</div>
             <div class="kecil">DimsumKu v2 - Tim Astroboys</div>
             <div class="kecil">Cabang Utama</div>
         </div>

@@ -812,7 +812,7 @@ class OwnerController extends Controller
             ->orderBy('waktu', 'asc')
             ->get();
 
-        $filename = 'Laporan_Penjualan_Madam_Dimsum_' . $r['periode'] . '_' . $r['mulai']->format('Ymd') . '.csv';
+        $filename = 'Laporan_Penjualan_Dimsum_Bang_Jek_' . $r['periode'] . '_' . $r['mulai']->format('Ymd') . '.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
@@ -822,7 +822,7 @@ class OwnerController extends Controller
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF"); // BOM supaya Excel membaca UTF-8
 
-            fputcsv($handle, ['Laporan Penjualan Madam Dimsum']);
+            fputcsv($handle, ['Laporan Penjualan Dimsum Bang Jek']);
             fputcsv($handle, ['Periode', $r['periode'] . ' - ' . $r['label']]);
             fputcsv($handle, ['Total Penjualan (Rp)', $ringkasan['totalPenjualan']]);
             fputcsv($handle, ['Jumlah Transaksi', $ringkasan['jumlahTransaksi']]);

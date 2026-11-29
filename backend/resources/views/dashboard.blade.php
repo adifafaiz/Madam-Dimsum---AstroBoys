@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard {{ ucfirst($role) }} - Madam Dimsum</title>
+    <title>Dashboard {{ ucfirst($role) }} - Dimsum Bang Jek</title>
     @include('partials.head')
 </head>
 <body class="bg-brand-lightBg antialiased min-h-screen flex flex-col">
@@ -14,7 +14,7 @@
             <div class="flex items-center gap-3">
                 @include('partials.logo', ['class' => 'w-10 h-10 p-0.5 border border-brand-border'])
                 <div class="leading-tight">
-                    <p class="font-display text-[17px] font-semibold">Madam Dimsum</p>
+                    <p class="font-display text-[17px] font-semibold">Dimsum Bang Jek</p>
                     <p class="text-xs text-brand-secondary">Panel {{ ucfirst($role) }}</p>
                 </div>
             </div>
@@ -44,7 +44,7 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-brand-border pb-6 mb-6">
                 <div>
                     <h1 class="font-display text-3xl font-semibold">Selamat Datang di Panel {{ ucfirst($role) }}!</h1>
-                    <p class="text-brand-secondary mt-1">Sistem pencatatan stok &amp; penjualan Madam Dimsum berhasil terhubung.</p>
+                    <p class="text-brand-secondary mt-1">Sistem pencatatan stok &amp; penjualan Dimsum Bang Jek berhasil terhubung.</p>
                 </div>
                 <span class="inline-flex items-center gap-2 h-8 px-3 rounded-full text-[13px] font-semibold bg-[#FCF1EF] text-brand-red self-start sm:self-auto">
                     <span class="w-2 h-2 rounded-full bg-brand-red"></span>
@@ -65,7 +65,7 @@
                         ['receipt-text', 'Riwayat Struk', 'Cari dan cetak ulang struk transaksi sebelumnya jika dibutuhkan pembeli.'],
                     ],
                     default => [
-                        ['trending-up', 'Laporan Penjualan', 'Pantau omzet harian, mingguan, dan margin profit Madam Dimsum.'],
+                        ['trending-up', 'Laporan Penjualan', 'Pantau omzet harian, mingguan, dan margin profit Dimsum Bang Jek.'],
                         ['circle-check', 'Persetujuan Bahan', 'Lihat dan setujui nota belanja bahan baku yang diajukan oleh tim Dapur.'],
                         ['users', 'Manajemen User', 'Kelola akun kasir, koki dapur, serta pengaturan hak akses sistem.'],
                     ],
@@ -88,7 +88,7 @@
                 <a href="{{ route('login') }}" class="text-[15px] font-semibold text-brand-red hover:underline underline-offset-4 inline-flex items-center gap-1.5">
                     <i data-lucide="arrow-left" class="!w-4 !h-4"></i> Kembali ke Halaman Login
                 </a>
-                <p class="text-[13px] text-brand-secondary">Madam Dimsum Management System &middot; Tim AstroBoys</p>
+                <p class="text-[13px] text-brand-secondary">Dimsum Bang Jek Management System &middot; Tim AstroBoys</p>
             </div>
         </div>
     </main>

@@ -15,7 +15,7 @@
     $teksPesanan = function ($pemasok, $produk) {
         $baris = $produk->map(fn ($p) => '- ' . $p->nama . ': ' . (2 * $p->stok_minimum) . ' ' . mb_strtolower($p->satuan ?: 'porsi'))->implode("\n");
         $sapaan = $pemasok ? 'Halo ' . $pemasok->nama . ', kami' : 'Halo, kami';
-        return $sapaan . " dari Madam Dimsum ingin memesan restock produk berikut:\n" . $baris
+        return $sapaan . " dari Dimsum Bang Jek ingin memesan restock produk berikut:\n" . $baris
             . "\n\nMohon konfirmasi ketersediaan dan estimasi pengirimannya. Terima kasih!";
     };
 
@@ -30,7 +30,7 @@
         <div class="px-6 py-5 border-b border-brand-border flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h3 id="judulPemasok" class="kartu-judul">Daftar Pemasok</h3>
-                <p class="text-[15px] text-brand-secondary">Kelola kontak pemasok resmi Madam Dimsum</p>
+                <p class="text-[15px] text-brand-secondary">Kelola kontak pemasok resmi Dimsum Bang Jek</p>
             </div>
             <button type="button" onclick="openModalPemasok()" class="btn btn-primary">
                 <i data-lucide="plus"></i> Tambah Pemasok

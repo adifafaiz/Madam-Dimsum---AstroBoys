@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Masuk - Madam Dimsum</title>
+    <title>Masuk - Dimsum Bang Jek</title>
     @include('partials.head')
     <style>
         .role-card {
@@ -41,7 +41,7 @@
             <header class="text-center mb-8">
                 @include('partials.logo', ['class' => 'w-24 h-24 mx-auto p-1 border border-brand-border'])
                 <p id="sapaan" class="mt-5 text-base font-medium text-brand-red">Selamat datang</p>
-                <h1 class="font-display text-3xl font-semibold text-brand-ink mt-1">Masuk ke Madam Dimsum</h1>
+                <h1 class="font-display text-3xl font-semibold text-brand-ink mt-1">Masuk ke Dimsum Bang Jek</h1>
                 <p class="text-brand-secondary mt-1.5">Produksi tertata, stok terjaga.</p>
             </header>
 
@@ -168,7 +168,7 @@
                 </p>
             @endenv
 
-            <p class="mt-8 text-center text-[13px] text-brand-secondary/70">&copy; 2026 Madam Dimsum &middot; Tim AstroBoys</p>
+            <p class="mt-8 text-center text-[13px] text-brand-secondary/70">&copy; 2026 Dimsum Bang Jek &middot; Tim AstroBoys</p>
         </div>
     </main>
 
