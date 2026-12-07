@@ -21,6 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
         ]);
+
+        // Percayai semua proxy (Cloudflare Tunnel) agar url(), asset(), route()
+        // dan redirect memakai skema https dan host dari header X-Forwarded-*
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Semua error di /api/* dikirim sebagai JSON, bukan halaman HTML / redirect
