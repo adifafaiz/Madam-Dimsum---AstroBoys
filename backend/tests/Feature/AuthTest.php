@@ -15,9 +15,9 @@ class AuthTest extends TestCase
         parent::setUp();
 
         User::create([
-            'name' => 'Agus Dapur',
+            'name' => 'Dapur',
             'username' => 'dapur',
-            'email' => 'agus@madamdimsum.com',
+            'email' => 'dapur@madamdimsum.com',
             'role' => 'dapur',
             'password' => bcrypt('password123'),
         ]);
@@ -132,7 +132,7 @@ class AuthTest extends TestCase
 
     public function test_cross_role_access_shows_akses_ditolak_fr_02(): void
     {
-        $kasir = User::where('username', 'dapur')->first(); // Agus is dapur
+        $kasir = User::where('username', 'dapur')->first(); // akun dapur
         $response = $this->actingAs($kasir)->get('/dashboard/owner');
 
         $response->assertStatus(403);

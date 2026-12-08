@@ -59,7 +59,7 @@ Database SQLite bawaan telah di-*seed* dengan 3 akun berikut:
 
 | Peran (Role) | Username | Password | Nama Tampilan |
 | :--- | :--- | :--- | :--- |
-| **Dapur** | `dapur` | `password123` | Agus Dapur |
+| **Dapur** | `dapur` | `password123` | Dapur |
 | **Kasir** | `kasir` | `password123` | Siti Kasir |
 | **Owner** | `owner` | `password123` | Madam Owner |
 

@@ -35,9 +35,9 @@ class KasirTest extends TestCase
         ]);
 
         $this->dapurUser = User::create([
-            'name' => 'Agus Dapur',
+            'name' => 'Dapur',
             'username' => 'dapur',
-            'email' => 'agus@madamdimsum.com',
+            'email' => 'dapur@madamdimsum.com',
             'role' => 'dapur',
             'is_active' => true,
             'password' => bcrypt('password123'),

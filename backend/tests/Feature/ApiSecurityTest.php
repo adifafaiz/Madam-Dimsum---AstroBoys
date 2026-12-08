@@ -30,7 +30,7 @@ class ApiSecurityTest extends TestCase
         foreach ([
             ['Madam Owner', 'owner', 'owner'],
             ['Rina Kasir', 'rina', 'kasir'],
-            ['Agus Dapur', 'dapur', 'dapur'],
+            ['Dapur', 'dapur', 'dapur'],
         ] as [$name, $username, $role]) {
             User::create([
                 'name' => $name,

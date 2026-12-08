@@ -45,7 +45,7 @@ class DatabaseSeeder extends Seeder
             $rina = $this->user('rina', 'Rina', 'kasir');
             $this->user('kasir', 'Kasir Utama', 'kasir');
             $dani = $this->user('dani', 'Dani', 'kasir'); // aktif; dinonaktifkan owner saat demo UAT-10
-            $agus = $this->user('dapur', 'Agus', 'dapur');
+            $dapur = $this->user('dapur', 'Dapur', 'dapur');
 
             // 2. Pemasok (Suppliers) sesuai mockup Figma
             $pemasokA = Supplier::updateOrCreate(['nama' => 'Pemasok A'], ['kontak' => '0812-3456-7890']);
@@ -63,7 +63,7 @@ class DatabaseSeeder extends Seeder
                 'Dimsum Mentai'  => ['kategori' => 'Dimsum Kukus',  'harga' => 22000, 'stok' => 0,  'supplier_id' => $pemasokC->id], // Habis
             ];
 
-            // 4. Riwayat produksi dapur oleh Agus, 2 hari lalu (BR-09)
+            // 4. Riwayat produksi dapur oleh akun dapur, 2 hari lalu (BR-09)
             $hariProduksi = Carbon::today()->subDays(2);
             $produksiData = [
                 ['nama' => 'Siomay Ayam',   'qty' => 20, 'sesi' => 'pagi', 'jam' => [7, 30],  'ket' => null],
@@ -154,7 +154,7 @@ class DatabaseSeeder extends Seeder
 
             // Produksi: stok naik, saldo_setelah mengikuti (BR-01, BR-09)
             StockMovement::where('jenis', 'produksi')
-                ->where('user_id', $agus->id)
+                ->where('user_id', $dapur->id)
                 ->whereIn('product_id', collect($products)->pluck('id'))
                 ->delete();
 
@@ -162,7 +162,7 @@ class DatabaseSeeder extends Seeder
                 $saldo[$p['nama']] += $p['qty'];
                 StockMovement::create([
                     'product_id' => $products[$p['nama']]->id,
-                    'user_id' => $agus->id,
+                    'user_id' => $dapur->id,
                     'tanggal' => $hariProduksi->copy()->setTime($p['jam'][0], $p['jam'][1]),
                     'jenis' => 'produksi',
                     'qty' => $p['qty'],
