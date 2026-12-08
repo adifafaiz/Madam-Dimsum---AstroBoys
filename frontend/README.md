@@ -26,7 +26,7 @@ frontend/
    - Mengirim request ke endpoint backend: `http://127.0.0.1:8000/api/login`.
    - Menampilkan alert validasi kesalahan peran (misal: jika akun Dapur mencoba masuk sebagai Kasir).
 4. **Akun Uji Coba (Demo)**:
-   - Dapur: username `agus`, password `password123`
+   - Dapur: username `dapur`, password `password123`
    - Kasir: username `kasir`, password `password123`
    - Owner: username `owner`, password `password123`
 

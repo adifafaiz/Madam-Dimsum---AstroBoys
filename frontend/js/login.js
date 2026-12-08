@@ -12,7 +12,7 @@ const roleFeatures = {
         feat1: 'Lihat antrian pesanan masuk',
         feat2: 'Catat produksi & penggunaan bahan',
         feat3: 'Lihat produk yang perlu diproduksi',
-        defaultUsername: 'agus'
+        defaultUsername: 'dapur'
     },
     kasir: {
         title: 'Kasir',
