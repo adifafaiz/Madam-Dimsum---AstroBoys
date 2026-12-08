@@ -30,7 +30,7 @@ class ApiSecurityTest extends TestCase
         foreach ([
             ['Madam Owner', 'owner', 'owner'],
             ['Rina Kasir', 'rina', 'kasir'],
-            ['Agus Dapur', 'agus', 'dapur'],
+            ['Agus Dapur', 'dapur', 'dapur'],
         ] as [$name, $username, $role]) {
             User::create([
                 'name' => $name,
@@ -139,7 +139,7 @@ class ApiSecurityTest extends TestCase
             'kasir' => '/api/kasir/cek-stok',
             'dapur' => '/api/dapur/stok',
         ];
-        $akun = ['owner' => 'owner', 'kasir' => 'rina', 'dapur' => 'agus'];
+        $akun = ['owner' => 'owner', 'kasir' => 'rina', 'dapur' => 'dapur'];
 
         $cases = [];
         foreach ($akun as $peran => $username) {
@@ -179,7 +179,7 @@ class ApiSecurityTest extends TestCase
 
     public function test_logout_api_mencabut_token(): void
     {
-        $token = $this->loginToken('agus', 'dapur');
+        $token = $this->loginToken('dapur', 'dapur');
         $this->assertDatabaseCount('personal_access_tokens', 1);
 
         $this->api('POST', '/api/logout', $token)

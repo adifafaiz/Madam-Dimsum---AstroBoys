@@ -16,7 +16,7 @@ class AuthTest extends TestCase
 
         User::create([
             'name' => 'Agus Dapur',
-            'username' => 'agus',
+            'username' => 'dapur',
             'email' => 'agus@madamdimsum.com',
             'role' => 'dapur',
             'password' => bcrypt('password123'),
@@ -42,7 +42,7 @@ class AuthTest extends TestCase
     public function test_user_can_login_with_correct_role_via_api(): void
     {
         $response = $this->postJson('/api/login', [
-            'username' => 'agus',
+            'username' => 'dapur',
             'password' => 'password123',
             'role' => 'dapur',
         ]);
@@ -53,7 +53,7 @@ class AuthTest extends TestCase
             'data' => [
                 'token_type' => 'Bearer',
                 'user' => [
-                    'username' => 'agus',
+                    'username' => 'dapur',
                     'role' => 'dapur',
                 ],
             ],
@@ -64,7 +64,7 @@ class AuthTest extends TestCase
     public function test_login_fails_when_role_mismatches(): void
     {
         $response = $this->postJson('/api/login', [
-            'username' => 'agus',
+            'username' => 'dapur',
             'password' => 'password123',
             'role' => 'kasir',
         ]);
@@ -81,7 +81,7 @@ class AuthTest extends TestCase
     public function test_login_fails_with_invalid_password(): void
     {
         $response = $this->postJson('/api/login', [
-            'username' => 'agus',
+            'username' => 'dapur',
             'password' => 'wrongpassword',
             'role' => 'dapur',
         ]);
@@ -97,7 +97,7 @@ class AuthTest extends TestCase
     public function test_user_can_login_via_web_form_and_redirect_to_dashboard(): void
     {
         $response = $this->post('/login', [
-            'username' => 'agus',
+            'username' => 'dapur',
             'password' => 'password123',
             'role' => 'dapur',
         ]);
@@ -132,7 +132,7 @@ class AuthTest extends TestCase
 
     public function test_cross_role_access_shows_akses_ditolak_fr_02(): void
     {
-        $kasir = User::where('username', 'agus')->first(); // Agus is dapur
+        $kasir = User::where('username', 'dapur')->first(); // Agus is dapur
         $response = $this->actingAs($kasir)->get('/dashboard/owner');
 
         $response->assertStatus(403);

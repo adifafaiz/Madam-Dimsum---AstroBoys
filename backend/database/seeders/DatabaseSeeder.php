@@ -45,7 +45,7 @@ class DatabaseSeeder extends Seeder
             $rina = $this->user('rina', 'Rina', 'kasir');
             $this->user('kasir', 'Kasir Utama', 'kasir');
             $dani = $this->user('dani', 'Dani', 'kasir'); // aktif; dinonaktifkan owner saat demo UAT-10
-            $agus = $this->user('agus', 'Agus', 'dapur');
+            $agus = $this->user('dapur', 'Agus', 'dapur');
 
             // 2. Pemasok (Suppliers) sesuai mockup Figma
             $pemasokA = Supplier::updateOrCreate(['nama' => 'Pemasok A'], ['kontak' => '0812-3456-7890']);

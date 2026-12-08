@@ -164,7 +164,7 @@
                     Akun demo (password <code class="font-mono">password123</code>):
                     <button type="button" onclick="quickFill('owner', 'owner', 'password123')" class="underline underline-offset-2 hover:text-brand-red">owner</button> &middot;
                     <button type="button" onclick="quickFill('kasir', 'kasir', 'password123')" class="underline underline-offset-2 hover:text-brand-red">kasir</button> &middot;
-                    <button type="button" onclick="quickFill('dapur', 'agus', 'password123')" class="underline underline-offset-2 hover:text-brand-red">agus (dapur)</button>
+                    <button type="button" onclick="quickFill('dapur', 'dapur', 'password123')" class="underline underline-offset-2 hover:text-brand-red">dapur (dapur)</button>
                 </p>
             @endenv
 

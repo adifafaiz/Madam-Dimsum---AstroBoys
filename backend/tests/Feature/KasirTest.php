@@ -36,7 +36,7 @@ class KasirTest extends TestCase
 
         $this->dapurUser = User::create([
             'name' => 'Agus Dapur',
-            'username' => 'agus',
+            'username' => 'dapur',
             'email' => 'agus@madamdimsum.com',
             'role' => 'dapur',
             'is_active' => true,
