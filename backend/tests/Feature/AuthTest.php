@@ -48,6 +48,10 @@ class AuthTest extends TestCase
         $response->assertDontSee('Gulir untuk lihat menu');
         $response->assertDontSee('ScrollTrigger');
         $response->assertDontSee('Anatomi Siomay');
+        // Gerak dikurangi: tanpa orbit foto kecil dan tanpa foto melayang di latar
+        $response->assertDontSee('orbit-item', false);
+        $response->assertDontSee('class="foto-bulat apung"', false);
+        $response->assertSee('class="panggung masuk-foto"', false);
     }
 
     public function test_login_role_picker_works_without_javascript(): void

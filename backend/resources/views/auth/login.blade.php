@@ -32,7 +32,7 @@
         }
         .footer-mini { position: relative; z-index: 1; text-align: center; font-size: 13px; line-height: 18px; padding-top: 10px; }
 
-        /* ---------- Judul + orbit ---------- */
+        /* ---------- Judul + foto hakau ---------- */
         .judul-blok { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .sapaan { margin: 0; font-size: 15px; font-weight: 600; color: var(--merah-teks); }
         .judul { margin: 2px 0 0; font-size: clamp(44px, 13vw, 72px); }
@@ -40,24 +40,13 @@
         .judul-blok > .masuk-judul { min-width: 0; }
         .tagline { display: none; }
 
-        /* Panggung orbit: foto utama di tengah, foto kecil berputar di cincin. */
-        .orbit { --p: clamp(124px, 36vw, 170px); position: relative; flex: none; width: var(--p); height: var(--p); }
-        .orbit-cincin { position: absolute; inset: 0; }
-        .orbit-cincin::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; border: 2px dashed rgba(176,122,67,.45); }
-        .orbit-item {
-            position: absolute; left: 50%; top: 50%; width: calc(var(--p) * .22); height: calc(var(--p) * .22);
-            margin: calc(var(--p) * -.11);
-            transform: rotate(var(--a)) translateX(calc(var(--p) * .42)) rotate(calc(-1 * var(--a)));
-        }
-        .orbit-item img { box-shadow: 0 0 0 3px var(--krem), 0 0 0 4px var(--bambu); }
-        .orbit-item:nth-child(even) { display: none; } /* HP: cukup 3 foto */
-        .orbit-tengah { position: absolute; left: 50%; top: 50%; width: calc(var(--p) * .5); transform: translate(-50%, -50%); }
-        .orbit-tengah .foto-bulat { box-shadow: 0 0 0 5px var(--krem), 0 0 0 7px var(--bambu); }
+        /* Panggung foto: foto hakau di tengah cincin putus-putus yang diam. */
+        .panggung { --p: clamp(124px, 36vw, 170px); position: relative; flex: none; width: var(--p); height: var(--p); }
+        .panggung::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px dashed rgba(176,122,67,.45); }
+        .panggung-foto { position: absolute; left: 50%; top: 50%; width: calc(var(--p) * .74); transform: translate(-50%, -50%); }
+        .panggung-foto .foto-bulat { box-shadow: 0 0 0 5px var(--krem), 0 0 0 7px var(--bambu); }
         .uap { position: absolute; left: 50%; bottom: 88%; width: 60%; height: 45%; transform: translateX(-50%); overflow: visible; }
         .uap path { fill: none; stroke: var(--bambu); stroke-width: 3; stroke-linecap: round; opacity: .4; }
-
-        /* Foto latar berlapis: hanya layar lebar. */
-        .dekor { display: none; }
 
         /* ---------- Kartu login ---------- */
         .kartu-login {
@@ -101,7 +90,7 @@
         .pesan--gagal { border: 1px solid #EFC5C0; background: #FCF1EF; color: var(--merah-teks); }
         .pesan--sukses { border: 1px solid #A7F3D0; background: #ECFDF5; color: #065F46; }
 
-        /* ---------- Layar lebar: judul + orbit di kiri, kartu di kanan ---------- */
+        /* ---------- Layar lebar: judul + foto di kiri, kartu di kanan ---------- */
         @media (min-width: 1024px) {
             .layar { padding: 24px 40px 12px; }
             .isi { grid-template-columns: minmax(0, 1fr) 440px; gap: 48px; align-items: center; }
@@ -110,50 +99,35 @@
             .sapaan { font-size: 16px; }
             .tagline { display: block; margin: 14px 0 0; max-width: 32ch; font-size: 18px; line-height: 1.45; }
             .tagline strong { display: block; font-family: 'Fredoka', 'Inter', sans-serif; font-size: 22px; font-weight: 600; color: var(--coklat); }
-            .orbit { --p: clamp(200px, min(22vw, 40vh), 360px); }
-            .orbit-item:nth-child(even) { display: block; }
-            .orbit-item img { box-shadow: 0 0 0 4px var(--krem), 0 0 0 6px var(--bambu); }
-            .orbit-tengah .foto-bulat { box-shadow: 0 0 0 6px var(--krem), 0 0 0 8px var(--bambu); }
+            .panggung { --p: clamp(200px, min(22vw, 40vh), 340px); }
+            .panggung-foto .foto-bulat { box-shadow: 0 0 0 6px var(--krem), 0 0 0 8px var(--bambu); }
             .kartu-login { padding: 24px 26px 20px; }
             .kartu-kepala { margin-bottom: 18px; }
             .form-login { gap: 14px; }
             .role-card { height: 52px; }
-
-            .dekor { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-            .apung { position: absolute; width: var(--w); left: var(--x); top: var(--y); opacity: var(--o); filter: blur(var(--b)); }
         }
 
         @media (min-width: 1024px) and (max-width: 1279px) {
             .judul-blok { flex-direction: column-reverse; align-items: flex-start; gap: 20px; }
-            .apung:nth-child(4) { display: none; } /* terlalu dekat kartu di lebar ini */
         }
 
-        /* ---------- Gerak (hanya jika pengguna tidak meminta gerak dikurangi) ---------- */
+        /* ---------- Gerak halus (hanya jika pengguna tidak meminta gerak dikurangi) ----------
+           Yang bergerak terus hanya foto hakau (melayang pelan) dan uap tipis. Animasi masuk sekali, total 0,6 detik. */
         @media (prefers-reduced-motion: no-preference) {
-            .orbit-cincin { animation: putar 60s linear infinite; }
-            .orbit-cincin .orbit-item img { animation: putar 60s linear infinite reverse; }
-            .orbit-tengah .foto-bulat { animation: melayang 7s ease-in-out infinite; }
-            .uap path { opacity: 0; animation: uap 4.5s ease-in-out infinite; }
-            .uap path:nth-child(2) { animation-delay: 1.5s; }
-            .uap path:nth-child(3) { animation-delay: 3s; }
-            .apung { animation: apung var(--d) ease-in-out infinite alternate; }
+            .panggung-foto .foto-bulat { animation: melayang 8s ease-in-out infinite; }
+            .uap path { opacity: 0; animation: uap 5s ease-in-out infinite; }
+            .uap path:nth-child(2) { animation-delay: 1.7s; }
+            .uap path:nth-child(3) { animation-delay: 3.4s; }
 
-            /* Masuk sekali saat dibuka, total < 1 detik. Kartu tidak pernah disembunyikan lama. */
-            .masuk-judul { animation: masuk-kiri .8s cubic-bezier(.2,.7,.2,1) both; }
-            .masuk-orbit { animation: masuk-skala .8s .1s cubic-bezier(.2,.7,.2,1) both; }
-            .masuk-kartu { animation: masuk-naik .6s .2s cubic-bezier(.2,.7,.2,1) both; }
-            @media (max-width: 1023px) {
-                .masuk-judul, .masuk-orbit { animation-duration: .5s; animation-delay: 0s; }
-                .masuk-kartu { animation-duration: .4s; animation-delay: .1s; }
-            }
+            .masuk-judul { animation: masuk-geser .6s cubic-bezier(.2,.7,.2,1) both; }
+            .masuk-foto  { animation: masuk-pudar .6s cubic-bezier(.2,.7,.2,1) both; }
+            .masuk-kartu { animation: masuk-naik .5s .1s cubic-bezier(.2,.7,.2,1) both; }
         }
-        @keyframes putar { to { transform: rotate(360deg); } }
-        @keyframes melayang { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
-        @keyframes uap { 0% { opacity: 0; transform: translateY(18px); } 35% { opacity: .55; } 100% { opacity: 0; transform: translateY(-26px); } }
-        @keyframes apung { from { transform: translate(0, 0) rotate(-6deg); } to { transform: translate(var(--dx), var(--dy)) rotate(8deg); } }
-        @keyframes masuk-kiri { from { opacity: 0; transform: translateX(-40px); } }
-        @keyframes masuk-skala { from { opacity: 0; transform: scale(.85) rotate(-20deg); } }
-        @keyframes masuk-naik { from { opacity: 0; transform: translateY(24px); } }
+        @keyframes melayang { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+        @keyframes uap { 0% { opacity: 0; transform: translateY(14px); } 35% { opacity: .4; } 100% { opacity: 0; transform: translateY(-22px); } }
+        @keyframes masuk-geser { from { opacity: 0; transform: translateX(-24px); } }
+        @keyframes masuk-pudar { from { opacity: 0; transform: scale(.94); } }
+        @keyframes masuk-naik  { from { opacity: 0; transform: translateY(16px); } }
     </style>
     {{-- Tanpa JS tombol lihat password tidak berguna: sembunyikan. --}}
     <noscript><style>.tombol-mata { display: none !important; }</style></noscript>
@@ -161,18 +135,6 @@
 <body class="login antialiased">
 @php
     $foto = fn ($nama) => asset('images/login/' . $nama . '.webp');
-    // Urutan sudut: foto ganjil (0°, 120°, 240°) tetap tampil di HP, foto genap hanya di layar lebar.
-    $orbitFoto = [
-        ['siomay-ayam', 0], ['siomay-nori', 60], ['hisit', 120],
-        ['lumpia-kulit-tahu-udang', 180], ['ekado', 240], ['kumis-naga', 300],
-    ];
-    // Foto latar: [file, lebar, x, y, opacity, blur, durasi, geser-x, geser-y]. Makin jauh = makin kecil, pudar, buram, lambat.
-    $latarFoto = [
-        ['lumpia-udang', '150px', '-4%', '84%', .55, '0px', '9s', '18px', '-22px'],
-        ['siomay-ayam',  '84px',  '30%', '80%', .35, '2px', '13s', '-14px', '-16px'],
-        ['kumis-naga',   '64px',  '3%',  '6%',  .3,  '3px', '15s', '16px', '20px'],
-        ['ekado',        '96px',  '52%', '3%',  .4,  '1px', '11s', '-20px', '14px'],
-    ];
     $peranLama = old('role', 'dapur');
     $daftarPeran = [
         'owner' => ['store', 'Owner', 'Lihat semua laporan'],
@@ -182,17 +144,10 @@
 @endphp
 
 <main class="layar">
-    <div class="dekor" aria-hidden="true">
-        @foreach($latarFoto as [$file, $w, $x, $y, $o, $b, $d, $dx, $dy])
-            <img src="{{ $foto($file) }}" alt="" width="200" height="200" decoding="async" class="foto-bulat apung"
-                 style="--w: {{ $w }}; --x: {{ $x }}; --y: {{ $y }}; --o: {{ $o }}; --b: {{ $b }}; --d: {{ $d }}; --dx: {{ $dx }}; --dy: {{ $dy }}">
-        @endforeach
-    </div>
-
     <div class="isi">
         <h1 class="sr-only">Masuk ke Dimsum Bang Jek</h1>
 
-        {{-- Judul besar + panggung orbit --}}
+        {{-- Judul besar + foto hakau --}}
         <div class="judul-blok">
             <div class="masuk-judul">
                 <p id="sapaan" class="sapaan">Selamat datang</p>
@@ -200,15 +155,8 @@
                 <p class="tagline teks-redup"><strong>Produksi tertata, stok terjaga.</strong>Satu sistem untuk owner, kasir, dan dapur Dimsum Bang Jek.</p>
             </div>
 
-            <div class="orbit masuk-orbit" aria-hidden="true">
-                <div class="orbit-cincin">
-                    @foreach($orbitFoto as [$file, $sudut])
-                        <div class="orbit-item" style="--a: {{ $sudut }}deg">
-                            <img src="{{ $foto($file) }}" alt="" width="120" height="120" decoding="async" class="foto-bulat">
-                        </div>
-                    @endforeach
-                </div>
-                <div class="orbit-tengah">
+            <div class="panggung masuk-foto" aria-hidden="true">
+                <div class="panggung-foto">
                     <svg class="uap" width="120" height="72" viewBox="0 0 100 60" aria-hidden="true">
                         <path d="M25 58 C15 45 35 35 25 22 C18 13 28 6 24 0"/>
                         <path d="M50 58 C40 44 60 34 50 20 C43 11 53 5 49 -2"/>
