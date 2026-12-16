@@ -7,7 +7,9 @@
 import { spawnSync, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { BACKEND, DB_UJI, BASE_URL } from './lingkungan.mjs';
+import { BACKEND, DB_UJI, BASE_URL, akunUji } from './lingkungan.mjs';
+
+akunUji(); // berhenti lebih awal bila kredensial uji belum diisi
 
 const DB_ASLI = process.env.BLACKBOX_DB_SUMBER || join(BACKEND, 'database/database.sqlite');
 const HASIL = new URL('./hasil/', import.meta.url);
@@ -32,7 +34,6 @@ const run = spawnSync('npx playwright test', {
     env: {
         ...process.env,
         BLACKBOX_DB_SUMBER: DB_ASLI,
-        BLACKBOX_AKUN_DAPUR: process.env.BLACKBOX_AKUN_DAPUR || 'dapur',
     },
 });
 

@@ -55,13 +55,14 @@ Madam-Dimsum---AstroBoys/
 
 ## 👥 Akun Demo yang Tersedia
 
-Database SQLite bawaan telah di-*seed* dengan 3 akun berikut:
+Database SQLite bawaan telah di-*seed* dengan 3 akun berikut. Password akun demo tidak dicantumkan di repo
+publik ini; mintalah kepada tim.
 
-| Peran (Role) | Username | Password | Nama Tampilan |
-| :--- | :--- | :--- | :--- |
-| **Dapur** | `agus` | `password123` | Agus Dapur |
-| **Kasir** | `kasir` | `password123` | Siti Kasir |
-| **Owner** | `owner` | `password123` | Madam Owner |
+| Peran (Role) | Username | Nama Tampilan |
+| :--- | :--- | :--- |
+| **Dapur** | `agus` | Agus Dapur |
+| **Kasir** | `kasir` | Siti Kasir |
+| **Owner** | `owner` | Madam Owner |
 
 ---
 

@@ -1,3 +1,5 @@
 node_modules/
 # Database uji, tangkapan layar, dan laporan hasil uji: dibuat ulang setiap kali dijalankan
 hasil/
+# Kredensial akun uji (repo publik)
+.env.blackbox

@@ -4,15 +4,12 @@
 // TC berurutan dan saling bergantung. Hasil aktual tiap TC dicatat ke hasil/hasil-aktual.json.
 import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { akunUji } from './lingkungan.mjs';
 
 test.describe.configure({ mode: 'serial' });
 
-const PASSWORD = process.env.BLACKBOX_PASSWORD || 'password123';
-const AKUN = {
-    owner: process.env.BLACKBOX_AKUN_OWNER || 'owner',
-    kasir: process.env.BLACKBOX_AKUN_KASIR || 'rina',
-    dapur: process.env.BLACKBOX_AKUN_DAPUR || 'agus',
-};
+// Username & password dari environment variable / .env.blackbox (lihat .env.blackbox.example)
+const AKUN = akunUji();
 
 // Tanggal menurut zona waktu aplikasi (Asia/Jakarta)
 const tanggal = (geserHari = 0) => {
@@ -49,7 +46,7 @@ async function isiFormLogin(page, peran, username, password) {
 const sesi = {};
 async function masuk(page, peran) {
     if (!sesi[peran]) {
-        await isiFormLogin(page, peran, AKUN[peran], PASSWORD);
+        await isiFormLogin(page, peran, AKUN[peran].username, AKUN[peran].password);
         await expect(page).not.toHaveURL(/\/login/);
         sesi[peran] = await page.context().cookies();
         return;
@@ -87,28 +84,28 @@ async function riwayatOwner(page, tgl) {
 const bersama = {}; // nilai yang dipakai TC berikutnya (kode transaksi, stok, dll.)
 
 test('TC-01 Login akun valid: tiap peran masuk ke halaman awalnya', async ({ page }) => {
-    await isiFormLogin(page, 'kasir', AKUN.kasir, PASSWORD);
+    await isiFormLogin(page, 'kasir', AKUN.kasir.username, AKUN.kasir.password);
     await expect(page).toHaveURL(/\/kasir\/transaksi/);
     await foto(page, 'TC-01-a');
 
-    await isiFormLogin(page, 'owner', AKUN.owner, PASSWORD);
+    await isiFormLogin(page, 'owner', AKUN.owner.username, AKUN.owner.password);
     await expect(page).toHaveURL(/\/owner\/dashboard/);
     await foto(page, 'TC-01');
 
-    await isiFormLogin(page, 'dapur', AKUN.dapur, PASSWORD);
+    await isiFormLogin(page, 'dapur', AKUN.dapur.username, AKUN.dapur.password);
     await expect(page).toHaveURL(/\/dapur\/antrian/);
     await foto(page, 'TC-01-b');
 
-    catat('TC-01', `owner "${AKUN.owner}", kasir "${AKUN.kasir}", dapur "${AKUN.dapur}" + password benar`,
+    catat('TC-01', `owner "${AKUN.owner.username}", kasir "${AKUN.kasir.username}", dapur "${AKUN.dapur.username}" + password benar`,
         'Kasir → Transaksi Baru, Owner → Dasbor, Dapur → Antrian Pesanan');
 });
 
 test('TC-02 Password salah: tetap di login dengan pesan umum', async ({ page }) => {
-    await isiFormLogin(page, 'owner', AKUN.owner, 'salah-sekali');
+    await isiFormLogin(page, 'owner', AKUN.owner.username, 'salah-sekali');
     await expect(page).toHaveURL(/\/login/);
     await expect(page.getByText('Username atau password salah')).toBeVisible();
     await foto(page, 'TC-02');
-    catat('TC-02', `owner "${AKUN.owner}", password "salah-sekali"`,
+    catat('TC-02', `owner "${AKUN.owner.username}", password "salah-sekali"`,
         'Tetap di halaman login, pesan "Username atau password salah."');
 });
 
@@ -118,7 +115,7 @@ test('TC-03 Kasir membuka menu Owner: 403', async ({ page }) => {
     expect(res.status()).toBe(403);
     await expect(page.getByRole('heading', { name: '403' })).toBeVisible();
     await foto(page, 'TC-03');
-    catat('TC-03', `login kasir "${AKUN.kasir}", buka /owner/dashboard`, `HTTP ${res.status()} (403 Forbidden)`);
+    catat('TC-03', `login kasir "${AKUN.kasir.username}", buka /owner/dashboard`, `HTTP ${res.status()} (403 Forbidden)`);
 });
 
 test('TC-04 Tambah produk: "Dimsum Uji" tersimpan di Menu & Harga', async ({ page }) => {
@@ -360,7 +357,7 @@ test('TC-12 Status pesanan: dapur mengubah status, tampil di kasir dan owner', a
     }
     await page.goto('/dapur/antrian');
     await expect(tiket()).toHaveCount(0); // pesanan selesai keluar dari antrian
-    catat('TC-12', `${bersama.kode}: baru → diproses → siap → selesai (akun dapur "${AKUN.dapur}")`,
+    catat('TC-12', `${bersama.kode}: baru → diproses → siap → selesai (akun dapur "${AKUN.dapur.username}")`,
         'Setiap perubahan status langsung tampil di riwayat kasir dan owner; pesanan selesai keluar dari antrian');
 });
 

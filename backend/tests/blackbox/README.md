@@ -3,6 +3,18 @@
 TC-01 s.d. TC-14 dijalankan lewat browser (Google Chrome terpasang) dengan data menu asli
 Dimsum Bang Jek (semua Rp14.000).
 
+## Kredensial akun uji
+
+Repo ini publik, jadi username/password akun uji **tidak** disimpan di repo. Isi salah satu:
+
+- file `.env.blackbox` di folder ini (di-.gitignore): salin `.env.blackbox.example` lalu isi `BB_PASS`, atau
+- environment variable `BB_USER_OWNER`, `BB_USER_KASIR`, `BB_USER_DAPUR`, `BB_PASS`
+  (atau per peran `BB_PASS_OWNER`, `BB_PASS_KASIR`, `BB_PASS_DAPUR`). Environment variable menang atas file.
+
+Tanpa kredensial, skrip berhenti dengan pesan kolom mana yang belum diisi.
+
+## Menjalankan
+
 ```powershell
 cd backend\tests\blackbox
 npm install          # sekali saja
@@ -20,7 +32,7 @@ Menyalin `database/database.sqlite` (dibuka read-only) ke `hasil/db-uji.sqlite`,
 server port 8130 yang memakai salinan itu, lalu menghapus salinan dan memastikan server berhenti. Sidik jari
 database asli (jumlah & total transaksi, item, stok, pergerakan stok, sha256) dibandingkan sebelum dan sesudah.
 Hasil: `hasil/TC-01.png` … `hasil/TC-14.png` (pelengkap `TC-xx-a.png`, `-b.png`) dan tabel `hasil/ringkasan-tc.md`.
-Prasyarat data: Hakau 4, Siomay Nori 6, Siomay Ayam ≥ 2; akun owner, rina (kasir), dapur, password123.
+Prasyarat data: Hakau 4, Siomay Nori 6, Siomay Ayam ≥ 2.
 
 ## Catatan
 
