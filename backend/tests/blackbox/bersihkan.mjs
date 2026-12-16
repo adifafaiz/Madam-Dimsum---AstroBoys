@@ -1,18 +1,17 @@
-// Setelah uji: hapus file cadangan yang dibuat TC-13/TC-14 dari storage/app/private,
-// karena file itu milik database uji, bukan database UAT.
-import { execFileSync } from 'node:child_process';
-import { DB_UJI, BACKEND } from './lingkungan.mjs';
+// Setelah uji: hapus HANYA file cadangan yang muncul selama uji (TC-13/TC-14).
+// File cadangan yang sudah ada sebelum uji (milik database UAT) tidak disentuh.
+import { readFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { BACKEND, CADANGAN_AWAL } from './lingkungan.mjs';
 
 export default function bersihkan() {
-    const kode = `
-        $db = new PDO('sqlite:' . $argv[1]);
-        foreach ($db->query('SELECT file_path FROM backups') as $b) {
-            $f = $argv[2] . '/storage/app/private/' . $b['file_path'];
-            if (is_file($f)) { unlink($f); echo "hapus $f\\n"; }
-        }`;
-    try {
-        process.stdout.write(execFileSync('php', ['-r', kode, DB_UJI, BACKEND], { encoding: 'utf8' }));
-    } catch (e) {
-        console.warn('Gagal membersihkan file cadangan uji:', e.message);
+    const folder = join(BACKEND, 'storage/app/private/backups');
+    if (!existsSync(CADANGAN_AWAL) || !existsSync(folder)) return;
+    const awal = new Set(JSON.parse(readFileSync(CADANGAN_AWAL, 'utf8')));
+    for (const f of readdirSync(folder)) {
+        if (!awal.has(f)) {
+            rmSync(join(folder, f));
+            console.log(`hapus file cadangan uji: ${f}`);
+        }
     }
 }

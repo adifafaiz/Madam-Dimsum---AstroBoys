@@ -9,7 +9,7 @@ export default defineConfig({
     workers: 1,               // TC saling bergantung (TC-06 -> TC-07 -> ...), jalankan berurutan
     retries: 0,
     timeout: 60_000,
-    reporter: [['list'], ['html', { outputFolder: 'hasil/laporan', open: 'never' }]],
+    reporter: [['list'], ['html', { outputFolder: 'hasil/laporan', open: 'never' }], ['json', { outputFile: 'hasil/hasil.json' }]],
     globalTeardown: './bersihkan.mjs',
     use: {
         baseURL: BASE_URL,

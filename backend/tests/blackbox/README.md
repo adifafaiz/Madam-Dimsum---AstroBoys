@@ -10,11 +10,25 @@ npm test             # jalankan TC-01..TC-14
 npm run laporan      # buka laporan HTML
 ```
 
-- **Database UAT tidak disentuh.** Setiap kali dijalankan dibuat database uji baru
+## Evidence final pada salinan database UAT
+
+```powershell
+node jalankan-salinan-uat.mjs
+```
+
+Menyalin `database/database.sqlite` (dibuka read-only) ke `hasil/db-uji.sqlite`, menjalankan TC-01..TC-14 di
+server port 8130 yang memakai salinan itu, lalu menghapus salinan dan memastikan server berhenti. Sidik jari
+database asli (jumlah & total transaksi, item, stok, pergerakan stok, sha256) dibandingkan sebelum dan sesudah.
+Hasil: `hasil/TC-01.png` … `hasil/TC-14.png` (pelengkap `TC-xx-a.png`, `-b.png`) dan tabel `hasil/ringkasan-tc.md`.
+Prasyarat data: Hakau 4, Siomay Nori 6, Siomay Ayam ≥ 2; akun owner, rina (kasir), dapur, password123.
+
+## Catatan
+
+- **Database UAT tidak pernah ditulis.** Setiap kali dijalankan dibuat database uji baru
   `hasil/db-uji.sqlite` (`migrate --seed`), dan server uji (port 8130) memakai database itu.
   Stok awal seeder: Siomay Ayam 48, Hakau 4, Siomay Nori 6.
-- File cadangan yang dibuat TC-13/TC-14 dihapus lagi dari `storage/app/private/backups` setelah uji.
-- Tangkapan layar tiap TC ada di `hasil/screenshot/` (folder `hasil/` di-gitignore).
+- Hanya file cadangan yang muncul selama uji (TC-13/TC-14) yang dihapus dari `storage/app/private/backups`; cadangan yang sudah ada tidak disentuh.
+- Tangkapan layar ada di `hasil/` (folder di-gitignore).
 - Login dibatasi 5x/menit per username, jadi tiap peran login lewat formulir sekali lalu sesinya dipakai ulang.
 
 | TC | Skenario | Hasil yang diharapkan |
