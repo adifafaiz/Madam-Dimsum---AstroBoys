@@ -121,7 +121,7 @@
         <h3 id="judulHakAkses" class="kartu-judul mb-4">Hak Akses Peran</h3>
         <dl class="grid grid-cols-1 md:grid-cols-3 2xl:grid-cols-1 gap-4">
             @foreach([
-                ['owner', 'Owner', 'Dashboard, Produk & Stok, Pemasok, Laporan, Riwayat Transaksi, Pengguna, Pencadangan'],
+                ['owner', 'Owner', 'Dashboard, Menu & Harga, Pemasok, Laporan, Riwayat Transaksi, Pengguna, Pencadangan'],
                 ['kasir', 'Kasir', 'Transaksi, Cek Stok, Riwayat Saya'],
                 ['dapur', 'Dapur', 'Antrian Pesanan, Catat Produksi, Stok Dapur, Riwayat Produksi'],
             ] as [$kode, $nama, $akses])

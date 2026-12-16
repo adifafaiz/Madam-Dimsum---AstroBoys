@@ -139,6 +139,9 @@
                 @endif
             </div>
             <p class="text-[15px] text-brand-secondary">Produk menipis &amp; habis &middot; jumlah pesan = 2&times; minimum</p>
+            <a href="{{ route('owner.stok-masuk') }}" class="btn btn-secondary w-full mt-4">
+                <i data-lucide="package-plus"></i> Catat Stok Masuk
+            </a>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-1 border-t-2 border-dashed border-brand-border overflow-hidden">
@@ -179,7 +182,7 @@
                     @elseif($pemasokGrup)
                         <p class="bantuan text-center">Tambahkan nomor kontak {{ $pemasokGrup->nama }} untuk kirim via WhatsApp.</p>
                     @else
-                        <p class="bantuan text-center">Atur pemasok produk ini di menu Produk &amp; Stok.</p>
+                        <p class="bantuan text-center">Atur pemasok produk ini di Menu &amp; Harga (tombol Edit).</p>
                     @endif
                 </div>
             </div>

@@ -1,7 +1,7 @@
 @extends('owner.layout')
 
-@section('title', 'Promo - Owner')
-@section('page_title', 'Promo')
+@section('title', 'Promo - Menu & Harga - Owner')
+@section('page_title', 'Menu & Harga')
 
 @php
     $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
@@ -16,6 +16,7 @@
 @endphp
 
 @section('content')
+@include('owner.partials.tab-menu')
 <section class="kartu overflow-hidden" aria-labelledby="judulPromo">
     <div class="px-6 py-5 border-b border-brand-border flex flex-wrap items-center justify-between gap-3">
         <div>

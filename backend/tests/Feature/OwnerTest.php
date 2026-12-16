@@ -62,10 +62,12 @@ class OwnerTest extends TestCase
 
         $response = $this->actingAs($this->owner)->get('/owner/produk');
         $response->assertStatus(200);
-        $response->assertSee('Produk & Stok');
+        // Feedback UAT #3: halaman ini kini tab "Daftar Menu" di "Menu & Harga"
+        $response->assertSee('Menu &amp; Harga', false);
+        $response->assertDontSee('Produk &amp; Stok', false);
         $response->assertSee('Siomay Ayam');
         $response->assertSee('Tambah Produk');
-        $response->assertSee('Aman');
+        $response->assertSee('Rp 15.000');
     }
 
     public function test_owner_can_store_new_product_with_initial_stock_movement(): void

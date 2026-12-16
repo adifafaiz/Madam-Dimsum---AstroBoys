@@ -9,7 +9,7 @@
     <!-- ==================== FORM STOK MASUK ==================== -->
     <section class="kartu" aria-labelledby="judulForm">
         <div class="px-6 pt-6 pb-2 flex items-center gap-3">
-            <a href="{{ route('owner.produk') }}" class="btn btn-ghost btn-sm !px-2" aria-label="Kembali ke Produk & Stok"><i data-lucide="arrow-left"></i></a>
+            <a href="{{ route('owner.pemasok') }}" class="btn btn-ghost btn-sm !px-2" aria-label="Kembali ke Pemasok"><i data-lucide="arrow-left"></i></a>
             <h3 id="judulForm" class="kartu-judul">Catat Stok Masuk</h3>
         </div>
 
@@ -69,7 +69,7 @@
             </div>
 
             <div class="modal-kaki !justify-between rounded-b">
-                <a href="{{ route('owner.produk') }}" class="btn btn-secondary">Batal</a>
+                <a href="{{ route('owner.pemasok') }}" class="btn btn-secondary">Batal</a>
                 <button type="submit" class="btn btn-primary btn-lg" data-loading-text="Menyimpan…">
                     <i data-lucide="package-check"></i> Simpan Stok Masuk
                 </button>

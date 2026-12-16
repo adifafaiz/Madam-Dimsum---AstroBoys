@@ -69,7 +69,8 @@ class OwnerExtendedTest extends TestCase
             'catatan' => 'Kiriman rutin mingguan',
         ]);
 
-        $response->assertRedirect('/owner/produk');
+        // Feedback UAT #3: stok masuk kini bagian dari halaman Pemasok
+        $response->assertRedirect('/owner/pemasok');
 
         // Stok 4 + 20 = 24
         $this->assertDatabaseHas('products', [

@@ -203,7 +203,7 @@
             </div>
 
             <div class="p-6 pt-4">
-                <a href="{{ route('owner.produk') }}" class="btn btn-secondary w-full">
+                <a href="{{ route('owner.pemasok') }}" class="btn btn-secondary w-full">
                     <i data-lucide="truck" class="!w-4 !h-4"></i> Buka Daftar Pemasok
                 </a>
             </div>

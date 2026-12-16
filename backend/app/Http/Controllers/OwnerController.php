@@ -399,13 +399,13 @@ class OwnerController extends Controller
     }
 
     /**
-     * Frame 2: Halaman Produk & Stok (FR-20)
+     * Frame 2: Daftar Menu di halaman "Menu & Harga" (FR-20, feedback UAT #3)
      */
     public function produk(Request $request)
     {
         $this->checkOwnerAccess();
 
-        $query = Product::where('is_active', true)->with('supplier');
+        $query = Product::where('is_active', true)->with(['supplier', 'promoBerlaku']);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -533,7 +533,15 @@ class OwnerController extends Controller
             'stok.required' => 'Stok produk wajib diisi.',
             'stok_minimum.required' => 'Batas minimum wajib diisi.',
             'kategori.required' => 'Kategori produk wajib dipilih.',
+            'alasan_koreksi.max' => 'Keterangan koreksi maksimal 255 karakter.',
         ]);
+
+        // Ubah stok lewat edit = penyesuaian, keterangan wajib (BR-02)
+        if ((int) $validated['stok'] !== (int) $product->stok && blank($validated['alasan_koreksi'] ?? null)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'alasan_koreksi' => 'Keterangan koreksi wajib diisi jika stok diubah.',
+            ]);
+        }
 
         DB::beginTransaction();
         try {
@@ -554,7 +562,7 @@ class OwnerController extends Controller
 
             // Jika stok berubah, catat penyesuaian stok di stock_movements (BR-02 & FR-22)
             if ($diffStok !== 0) {
-                $alasan = $validated['alasan_koreksi'] ?: 'Koreksi stok oleh Owner';
+                $alasan = $validated['alasan_koreksi'];
                 StockMovement::create([
                     'product_id' => $product->id,
                     'user_id' => Auth::id(),
@@ -723,7 +731,7 @@ class OwnerController extends Controller
                 ]);
             }
 
-            return redirect()->route('owner.produk')->with('success', 'Stok masuk berhasil dicatat! Seluruh stok terkait telah diperbarui.');
+            return redirect()->route('owner.pemasok')->with('success', 'Stok masuk berhasil dicatat! Seluruh stok terkait telah diperbarui.');
         } catch (\Exception $e) {
             DB::rollBack();
             if ($request->wantsJson() || $request->is('api/*')) {

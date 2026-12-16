@@ -1,9 +1,12 @@
 @extends('owner.layout')
 
-@section('title', 'Produk & Stok - Owner')
-@section('page_title', 'Produk & Stok')
+@section('title', 'Daftar Menu - Menu & Harga - Owner')
+@section('page_title', 'Menu & Harga')
+
+@php $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.'); @endphp
 
 @section('content')
+@include('owner.partials.tab-menu')
 <div class="space-y-5">
 
     <!-- ==================== FILTER & AKSI ==================== -->
@@ -22,14 +25,9 @@
             </select>
         </form>
 
-        <div class="grid grid-cols-2 sm:flex gap-3">
-            <a href="{{ route('owner.stok-masuk') }}" class="btn btn-secondary">
-                <i data-lucide="package-plus"></i> Catat Stok Masuk
-            </a>
-            <button type="button" onclick="openModalTambahProduk()" class="btn btn-primary">
-                <i data-lucide="plus"></i> Tambah Produk
-            </button>
-        </div>
+        <button type="button" onclick="openModalTambahProduk()" class="btn btn-primary">
+            <i data-lucide="plus"></i> Tambah Produk
+        </button>
     </div>
 
     <!-- ==================== TABEL PRODUK ==================== -->
@@ -41,8 +39,7 @@
                         <th>Produk</th>
                         <th>Satuan</th>
                         <th class="text-right">Harga</th>
-                        <th>Stok vs minimum</th>
-                        <th>Status</th>
+                        <th>Pemasok</th>
                         <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -59,23 +56,25 @@
                                 </div>
                             </td>
                             <td class="text-brand-secondary">{{ $prod->satuan }}</td>
-                            <td class="text-right font-medium whitespace-nowrap">Rp {{ number_format($prod->harga, 0, ',', '.') }}</td>
-                            <td>
-                                <div class="flex items-center gap-3">
-                                    <span class="w-10 text-right text-lg font-bold {{ $prod->stok <= 0 ? 'text-brand-red' : ($prod->stok < $prod->stok_minimum ? 'text-[#B4641A]' : 'text-brand-ink') }}">{{ $prod->stok }}</span>
-                                    @include('partials.bar-stok', ['produk' => $prod])
-                                    <span class="text-[13px] text-brand-secondary whitespace-nowrap">min {{ $prod->stok_minimum }}</span>
-                                </div>
+                            <td class="text-right whitespace-nowrap">
+                                @if($prod->promoBerlaku)
+                                    <p class="text-[13px] text-brand-secondary line-through">{{ $rp($prod->harga) }}</p>
+                                    <p class="font-semibold text-brand-red">{{ $rp($prod->hargaBerlaku()) }}
+                                        <span class="ml-1 inline-flex items-center h-6 px-2 rounded-full bg-[#E6F3EB] text-[#2E7D4F] text-[13px] font-semibold">Promo {{ $prod->promoBerlaku->label_diskon }}</span>
+                                    </p>
+                                @else
+                                    <span class="font-medium">{{ $rp($prod->harga) }}</span>
+                                @endif
                             </td>
-                            <td>@include('partials.status-stok', ['status' => $prod->status_stok])</td>
+                            <td class="text-brand-secondary">{{ $prod->supplier->nama ?? '-' }}</td>
                             <td class="text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1">
                                     <button type="button" class="btn btn-ghost btn-sm"
-                                        onclick="editProduk('{{ $prod->id }}', '{{ addslashes($prod->nama) }}', '{{ $prod->satuan }}', '{{ $prod->harga }}', '{{ $prod->stok }}', '{{ $prod->stok_minimum }}', '{{ $prod->kategori }}')">
+                                        onclick="editProduk('{{ $prod->id }}', '{{ addslashes($prod->nama) }}', '{{ addslashes($prod->satuan) }}', '{{ $prod->harga }}', '{{ $prod->stok }}', '{{ $prod->stok_minimum }}', '{{ $prod->kategori }}', '{{ $prod->supplier_id }}')">
                                         <i data-lucide="pencil" class="!w-4 !h-4"></i> Edit
                                     </button>
                                     <button type="button" class="btn btn-ghost btn-sm" onclick="lihatRiwayat('{{ $prod->id }}', '{{ addslashes($prod->nama) }}')">
-                                        <i data-lucide="history" class="!w-4 !h-4"></i> Riwayat
+                                        <i data-lucide="history" class="!w-4 !h-4"></i> Riwayat stok
                                     </button>
                                     <form action="{{ route('owner.produk.delete', $prod->id) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus produk \'{{ addslashes($prod->nama) }}\'?\nProduk akan dinonaktifkan dari katalog dan penjualan (BR-11).')">
                                         @csrf
@@ -88,7 +87,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6">
+                            <td colspan="5">
                                 <div class="kosong">
                                     <i data-lucide="package-search"></i>
                                     @if(request('search') || (request('kategori') && request('kategori') !== 'Semua'))
@@ -108,11 +107,8 @@
         </div>
 
         <div class="px-5 py-3 border-t border-brand-border bg-brand-lightBg text-[13px] text-brand-secondary flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span>Menampilkan {{ $products->count() }} dari {{ $products->count() }} produk &middot; Dihitung otomatis dari riwayat stok produk</span>
-            <span class="flex items-center gap-2 sm:ml-auto">
-                <span class="relative inline-block w-6 h-2 rounded-full bg-[#F0E7DD]"><span class="absolute -top-1 -bottom-1 left-1/2 w-0.5 -ml-px bg-[#8A7B70]/60 rounded-full"></span></span>
-                garis = batas minimum, bar penuh = 2&times; minimum
-            </span>
+            <span>{{ $products->count() }} menu aktif</span>
+            <span class="sm:ml-auto">Stok harian diurus dapur. Stok masuk dari pemasok dicatat di menu <a href="{{ route('owner.pemasok') }}" class="font-medium text-brand-ink underline underline-offset-2">Pemasok</a>.</span>
         </div>
     </div>
 
@@ -166,6 +162,16 @@
                     </select>
                 </div>
 
+                <div>
+                    <label for="supplier_id" class="label">Pemasok <span class="font-normal text-brand-secondary">(opsional)</span></label>
+                    <select name="supplier_id" id="supplier_id" class="field">
+                        <option value="">Belum ada pemasok</option>
+                        @foreach($suppliers as $sup)
+                            <option value="{{ $sup->id }}">{{ $sup->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <p class="bantuan flex items-start gap-2">
                     <i data-lucide="info" class="!w-4 !h-4 mt-0.5"></i>
                     Stok awal akan dicatat otomatis di riwayat stok produk sebagai "stok awal".
@@ -209,12 +215,17 @@
 
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label for="edit_stok" class="label">Stok saat ini</label>
-                        <input type="number" name="stok" id="edit_stok" min="0" required class="field">
+                        <label for="edit_stok_minimum" class="label">Batas minimum stok</label>
+                        <input type="number" name="stok_minimum" id="edit_stok_minimum" min="0" required class="field">
                     </div>
                     <div>
-                        <label for="edit_stok_minimum" class="label">Batas minimum</label>
-                        <input type="number" name="stok_minimum" id="edit_stok_minimum" min="0" required class="field">
+                        <label for="edit_supplier_id" class="label">Pemasok</label>
+                        <select name="supplier_id" id="edit_supplier_id" class="field">
+                            <option value="">Belum ada pemasok</option>
+                            @foreach($suppliers as $sup)
+                                <option value="{{ $sup->id }}">{{ $sup->nama }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
 
@@ -228,11 +239,24 @@
                     </select>
                 </div>
 
-                <div>
-                    <label for="edit_alasan_koreksi" class="label">Keterangan / alasan koreksi</label>
-                    <input type="text" name="alasan_koreksi" id="edit_alasan_koreksi" placeholder="Contoh: Penyesuaian stok fisik mingguan" class="field">
-                    <p class="bantuan">Jika stok diubah, sistem mencatat penyesuaian stok di riwayat.</p>
-                </div>
+                {{-- Koreksi stok jarang dipakai (stok harian diurus dapur), jadi dilipat. Isian tetap terkirim walau tertutup. --}}
+                <details id="koreksiStok" class="rounded border border-brand-border">
+                    <summary class="cursor-pointer select-none px-4 h-11 flex items-center gap-2 text-[15px] font-medium">
+                        <i data-lucide="sliders-horizontal" class="!w-4 !h-4 text-brand-secondary"></i>
+                        Koreksi stok <span class="font-normal text-brand-secondary">(jarang dipakai)</span>
+                    </summary>
+                    <div class="px-4 pb-4 space-y-4">
+                        <div>
+                            <label for="edit_stok" class="label">Stok saat ini</label>
+                            <input type="number" name="stok" id="edit_stok" min="0" required class="field">
+                        </div>
+                        <div>
+                            <label for="edit_alasan_koreksi" class="label">Keterangan koreksi</label>
+                            <input type="text" name="alasan_koreksi" id="edit_alasan_koreksi" maxlength="255" placeholder="Contoh: Hitung ulang stok fisik" class="field">
+                            <p class="bantuan">Wajib diisi jika stok diubah. Tercatat sebagai penyesuaian di riwayat stok.</p>
+                        </div>
+                    </div>
+                </details>
             </div>
 
             <div class="modal-kaki !justify-between">
@@ -301,7 +325,7 @@
     let currentEditId = null;
     let currentEditNama = '';
 
-    function editProduk(id, nama, satuan, harga, stok, stokMin, kategori) {
+    function editProduk(id, nama, satuan, harga, stok, stokMin, kategori, supplierId) {
         currentEditId = id;
         currentEditNama = nama;
         const form = document.getElementById('formEditProduk');
@@ -314,6 +338,8 @@
         document.getElementById('edit_stok_minimum').value = parseInt(stokMin);
         document.getElementById('edit_kategori').value = kategori;
         document.getElementById('edit_alasan_koreksi').value = '';
+        document.getElementById('edit_supplier_id').value = supplierId || '';
+        document.getElementById('koreksiStok').open = false;
 
         document.getElementById('modalEditProduk').classList.remove('hidden');
     }
