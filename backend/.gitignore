@@ -22,3 +22,6 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Tangkapan layar referensi desain (situs pihak lain), jangan di-commit
+/docs/referensi-login/

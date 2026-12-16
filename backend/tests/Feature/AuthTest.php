@@ -39,6 +39,30 @@ class AuthTest extends TestCase
         $response->assertSee('Produksi tertata, stok terjaga');
     }
 
+    public function test_login_page_is_single_screen_without_scroll_sections(): void
+    {
+        $response = $this->get('/login');
+        $response->assertStatus(200);
+        $response->assertSee('Tim AstroBoys', false);
+        $response->assertSee('Foto: ilustrasi', false);
+        $response->assertDontSee('Gulir untuk lihat menu');
+        $response->assertDontSee('ScrollTrigger');
+        $response->assertDontSee('Anatomi Siomay');
+        // Gerak dikurangi: tanpa orbit foto kecil dan tanpa foto melayang di latar
+        $response->assertDontSee('orbit-item', false);
+        $response->assertDontSee('class="foto-bulat apung"', false);
+        $response->assertSee('class="panggung masuk-foto"', false);
+    }
+
+    public function test_login_role_picker_works_without_javascript(): void
+    {
+        // Peran berupa radio asli; default Dapur tercentang dari server.
+        $html = $this->get('/login')->getContent();
+        $this->assertMatchesRegularExpression('/<input type="radio" name="role" value="dapur" id="role-dapur"\s+checked>/', $html);
+        $this->assertStringContainsString('name="role" value="owner"', $html);
+        $this->assertStringContainsString('name="role" value="kasir"', $html);
+    }
+
     public function test_user_can_login_with_correct_role_via_api(): void
     {
         $response = $this->postJson('/api/login', [

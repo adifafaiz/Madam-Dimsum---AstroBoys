@@ -5,57 +5,189 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Masuk - Dimsum Bang Jek</title>
     @include('partials.head')
+    <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
+    <link rel="preload" as="image" href="{{ asset('images/login/hakau.webp') }}" type="image/webp">
     <style>
+        /* Palet login: krem, bambu, oranye-merah, cokelat tua. Semua pasangan teks/latar lolos WCAG AA.
+           Tata letak ditulis dengan CSS biasa (bukan kelas Tailwind) supaya halaman tetap rapi
+           meski skrip CDN gagal dimuat. Semua animasi murni CSS: tanpa JS, form tetap tampil. */
+        :root {
+            --krem: #F6ECDD; --krem-tua: #EBDCC6; --bambu: #B07A43; --bambu-tua: #8A5A2E;
+            --merah: #C8372D; --merah-teks: #B22F26; --coklat: #3A2418; --redup: #6E5A4B;
+        }
+        body.login { margin: 0; background: var(--krem); color: var(--coklat); overflow-x: hidden; }
+        .anton { font-family: 'Anton', 'Impact', 'Arial Narrow', sans-serif; font-weight: 400; letter-spacing: .01em; line-height: .92; text-transform: uppercase; }
+        .teks-redup { color: var(--redup); }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        .foto-bulat { display: block; width: 100%; height: auto; border-radius: 9999px; object-fit: cover; aspect-ratio: 1; background: var(--krem-tua); }
+
+        /* ---------- Kerangka satu layar ---------- */
+        .layar {
+            position: relative; min-height: 100vh; min-height: 100svh; box-sizing: border-box;
+            display: grid; grid-template-rows: 1fr auto; padding: 16px 20px 10px; overflow-x: clip;
+        }
+        .isi {
+            position: relative; z-index: 1; width: 100%; max-width: 1320px; margin: 0 auto;
+            display: grid; grid-template-columns: 1fr; align-content: center; gap: 14px;
+        }
+        .footer-mini { position: relative; z-index: 1; text-align: center; font-size: 13px; line-height: 18px; padding-top: 10px; }
+
+        /* ---------- Judul + foto hakau ---------- */
+        .judul-blok { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .sapaan { margin: 0; font-size: 15px; font-weight: 600; color: var(--merah-teks); }
+        .judul { margin: 2px 0 0; font-size: clamp(44px, 13vw, 72px); }
+        .judul span { display: block; white-space: nowrap; }
+        .judul-blok > .masuk-judul { min-width: 0; }
+        .tagline { display: none; }
+
+        /* Panggung foto: foto hakau di tengah cincin putus-putus yang diam. */
+        .panggung { --p: clamp(124px, 36vw, 170px); position: relative; flex: none; width: var(--p); height: var(--p); }
+        .panggung::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px dashed rgba(176,122,67,.45); }
+        .panggung-foto { position: absolute; left: 50%; top: 50%; width: calc(var(--p) * .74); transform: translate(-50%, -50%); }
+        .panggung-foto .foto-bulat { box-shadow: 0 0 0 5px var(--krem), 0 0 0 7px var(--bambu); }
+        .uap { position: absolute; left: 50%; bottom: 88%; width: 60%; height: 45%; transform: translateX(-50%); overflow: visible; }
+        .uap path { fill: none; stroke: var(--bambu); stroke-width: 3; stroke-linecap: round; opacity: .4; }
+
+        /* ---------- Kartu login ---------- */
+        .kartu-login {
+            position: relative; z-index: 2; box-sizing: border-box; width: 100%; max-width: 440px; margin: 0 auto; padding: 18px 18px 16px;
+            background: #fff; border: 1px solid var(--krem-tua); border-radius: 10px; box-shadow: 0 18px 40px -24px rgba(58,36,24,.45);
+        }
+        .kartu-kepala { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .kartu-kepala > :first-child { width: 44px; height: 44px; flex: none; box-sizing: border-box; }
+        .kartu-kepala h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; }
+        .kartu-kepala p { margin: 0; font-size: 13px; }
+        .form-login { display: grid; gap: 12px; }
+        .form-login fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+        .form-login legend, .form-login .label-isian { display: block; padding: 0; font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+        .peran-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
         .role-card {
-            display: flex; flex-direction: column; align-items: flex-start; gap: .5rem;
-            min-height: 128px; padding: 1rem .875rem; text-align: left;
-            background: #fff; border: 2px solid #EADFD3; border-radius: 6px;
-            color: #2A211C; transition: border-color .15s, background-color .15s;
+            position: relative; display: flex; align-items: center; justify-content: center; gap: .5rem; height: 48px; padding: 0 .5rem;
+            background: #fff; border: 2px solid #EADFD3; border-radius: 6px; color: var(--coklat); font-weight: 600; cursor: pointer;
+            transition: border-color .15s, background-color .15s;
         }
+        .role-card input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
         .role-card:hover { border-color: #D9C8B8; }
-        .role-card:focus-visible { outline: 3px solid rgba(200,55,45,.25); outline-offset: 2px; }
-        .role-card .role-icon { color: #8A7B70; }
-        .role-card[aria-checked="true"] { border-color: #C8372D; background: #FCF1EF; }
-        .role-card[aria-checked="true"] .role-icon { color: #C8372D; }
-        .field {
-            width: 100%; height: 48px; background: #fff; border: 1px solid #EADFD3; border-radius: 6px;
-            font-size: 16px; color: #2A211C; transition: border-color .15s, box-shadow .15s;
+        .role-card:has(input:focus-visible) { outline: 3px solid rgba(200,55,45,.3); outline-offset: 2px; }
+        .role-card .role-icon { color: var(--redup); }
+        .role-card:has(input:checked) { border-color: var(--merah); background: #FCF1EF; color: var(--merah-teks); }
+        .role-card:has(input:checked) .role-icon { color: var(--merah); }
+        .isian { position: relative; }
+        .isian > .ikon-kiri { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--redup); pointer-events: none; display: flex; }
+        .isian .field { box-sizing: border-box; padding-left: 44px; }
+        .baris-ingat { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; }
+        .tautan-merah { color: var(--merah-teks); font-weight: 500; }
+        .tombol-masuk {
+            width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 6px;
+            background: var(--merah); color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background-color .15s;
         }
-        .field::placeholder { color: #B9ABA0; }
-        .field:focus { outline: none; border-color: #C8372D; box-shadow: 0 0 0 3px rgba(200,55,45,.15); }
+        .tombol-masuk:hover { background: #B22F26; }
+        .tombol-masuk:disabled { opacity: .7; cursor: wait; }
+        .tombol-masuk:focus-visible { outline: 3px solid rgba(200,55,45,.35); outline-offset: 2px; }
+        .catatan-akun { margin: 0; text-align: center; font-size: 14px; }
+        .pesan { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; margin-bottom: 12px; border-radius: 6px; font-size: 15px; }
+        .pesan p { margin: 0; }
+        .pesan--gagal { border: 1px solid #EFC5C0; background: #FCF1EF; color: var(--merah-teks); }
+        .pesan--sukses { border: 1px solid #A7F3D0; background: #ECFDF5; color: #065F46; }
+
+        /* ---------- Layar lebar: judul + foto di kiri, kartu di kanan ---------- */
+        @media (min-width: 1024px) {
+            .layar { padding: 24px 40px 12px; }
+            .isi { grid-template-columns: minmax(0, 1fr) 440px; gap: 48px; align-items: center; }
+            .judul-blok { justify-content: flex-start; gap: clamp(24px, 4vw, 64px); }
+            .judul { font-size: clamp(64px, min(7.6vw, 15vh), 150px); }
+            .sapaan { font-size: 16px; }
+            .tagline { display: block; margin: 14px 0 0; max-width: 32ch; font-size: 18px; line-height: 1.45; }
+            .tagline strong { display: block; font-family: 'Fredoka', 'Inter', sans-serif; font-size: 22px; font-weight: 600; color: var(--coklat); }
+            .panggung { --p: clamp(200px, min(22vw, 40vh), 340px); }
+            .panggung-foto .foto-bulat { box-shadow: 0 0 0 6px var(--krem), 0 0 0 8px var(--bambu); }
+            .kartu-login { padding: 24px 26px 20px; }
+            .kartu-kepala { margin-bottom: 18px; }
+            .form-login { gap: 14px; }
+            .role-card { height: 52px; }
+        }
+
+        @media (min-width: 1024px) and (max-width: 1279px) {
+            .judul-blok { flex-direction: column-reverse; align-items: flex-start; gap: 20px; }
+        }
+
+        /* ---------- Gerak halus (hanya jika pengguna tidak meminta gerak dikurangi) ----------
+           Yang bergerak terus hanya foto hakau (melayang pelan) dan uap tipis. Animasi masuk sekali, total 0,6 detik. */
+        @media (prefers-reduced-motion: no-preference) {
+            .panggung-foto .foto-bulat { animation: melayang 8s ease-in-out infinite; }
+            .uap path { opacity: 0; animation: uap 5s ease-in-out infinite; }
+            .uap path:nth-child(2) { animation-delay: 1.7s; }
+            .uap path:nth-child(3) { animation-delay: 3.4s; }
+
+            .masuk-judul { animation: masuk-geser .6s cubic-bezier(.2,.7,.2,1) both; }
+            .masuk-foto  { animation: masuk-pudar .6s cubic-bezier(.2,.7,.2,1) both; }
+            .masuk-kartu { animation: masuk-naik .5s .1s cubic-bezier(.2,.7,.2,1) both; }
+        }
+        @keyframes melayang { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+        @keyframes uap { 0% { opacity: 0; transform: translateY(14px); } 35% { opacity: .4; } 100% { opacity: 0; transform: translateY(-22px); } }
+        @keyframes masuk-geser { from { opacity: 0; transform: translateX(-24px); } }
+        @keyframes masuk-pudar { from { opacity: 0; transform: scale(.94); } }
+        @keyframes masuk-naik  { from { opacity: 0; transform: translateY(16px); } }
     </style>
+    {{-- Tanpa JS tombol lihat password tidak berguna: sembunyikan. --}}
+    <noscript><style>.tombol-mata { display: none !important; }</style></noscript>
 </head>
-<body class="bg-brand-lightBg antialiased min-h-screen relative overflow-x-hidden">
+<body class="login antialiased">
+@php
+    $foto = fn ($nama) => asset('images/login/' . $nama . '.webp');
+    $peranLama = old('role', 'dapur');
+    $daftarPeran = [
+        'owner' => ['store', 'Owner', 'Lihat semua laporan'],
+        'kasir' => ['receipt-text', 'Kasir', 'Catat pesanan & bayar'],
+        'dapur' => ['chef-hat', 'Dapur', 'Antrian & produksi'],
+    ];
+@endphp
 
-    {{-- Motif tutup kukusan di dua sudut berlawanan --}}
-    <div class="pointer-events-none fixed -top-[180px] -left-[180px] w-[420px] h-[420px] sm:-top-[220px] sm:-left-[220px] sm:w-[600px] sm:h-[600px]">
-        @include('partials.kukusan-motif', ['id' => 'kukusan-a', 'class' => 'w-full h-full'])
-    </div>
-    <div class="pointer-events-none fixed -bottom-[200px] -right-[200px] w-[460px] h-[460px] sm:-bottom-[260px] sm:-right-[260px] sm:w-[680px] sm:h-[680px]">
-        @include('partials.kukusan-motif', ['id' => 'kukusan-b', 'class' => 'w-full h-full rotate-12'])
-    </div>
+<main class="layar">
+    <div class="isi">
+        <h1 class="sr-only">Masuk ke Dimsum Bang Jek</h1>
 
-    <main class="relative min-h-screen flex items-center justify-center px-5 py-12">
-        <div class="w-full max-w-[460px]">
+        {{-- Judul besar + foto hakau --}}
+        <div class="judul-blok">
+            <div class="masuk-judul">
+                <p id="sapaan" class="sapaan">Selamat datang</p>
+                <p class="anton judul" aria-hidden="true"><span>Dimsum</span><span>Bang Jek</span></p>
+                <p class="tagline teks-redup"><strong>Produksi tertata, stok terjaga.</strong>Satu sistem untuk owner, kasir, dan dapur Dimsum Bang Jek.</p>
+            </div>
 
-            <header class="text-center mb-8">
-                @include('partials.logo', ['class' => 'w-24 h-24 mx-auto p-1 border border-brand-border'])
-                <p id="sapaan" class="mt-5 text-base font-medium text-brand-red">Selamat datang</p>
-                <h1 class="font-display text-3xl font-semibold text-brand-ink mt-1">Masuk ke Dimsum Bang Jek</h1>
-                <p class="text-brand-secondary mt-1.5">Produksi tertata, stok terjaga.</p>
-            </header>
+            <div class="panggung masuk-foto" aria-hidden="true">
+                <div class="panggung-foto">
+                    <svg class="uap" width="120" height="72" viewBox="0 0 100 60" aria-hidden="true">
+                        <path d="M25 58 C15 45 35 35 25 22 C18 13 28 6 24 0"/>
+                        <path d="M50 58 C40 44 60 34 50 20 C43 11 53 5 49 -2"/>
+                        <path d="M75 58 C65 45 85 35 75 22 C68 13 78 6 74 0"/>
+                    </svg>
+                    <img src="{{ $foto('hakau') }}" alt="" width="500" height="500" fetchpriority="high" class="foto-bulat">
+                </div>
+            </div>
+        </div>
+
+        {{-- Kartu login --}}
+        <section class="kartu-login masuk-kartu" aria-labelledby="judulMasuk">
+            <div class="kartu-kepala">
+                @include('partials.logo', ['class' => 'w-11 h-11 p-0.5 border border-brand-border'])
+                <div>
+                    <h2 id="judulMasuk" class="font-display">Masuk</h2>
+                    <p class="teks-redup">Gunakan akun yang diberikan Owner.</p>
+                </div>
+            </div>
 
             @if(session('success'))
-                <div class="mb-5 px-4 py-3 rounded border border-emerald-200 bg-emerald-50 text-emerald-800 flex items-start gap-2.5">
-                    <i data-lucide="circle-check" class="mt-0.5 text-emerald-600"></i>
-                    <span>{{ session('success') }}</span>
+                <div class="pesan pesan--sukses" role="status">
+                    <i data-lucide="circle-check"></i>
+                    <p>{{ session('success') }}</p>
                 </div>
             @endif
 
             @if($errors->any())
-                <div class="mb-5 px-4 py-3 rounded border border-[#EFC5C0] bg-[#FCF1EF] text-brand-red flex items-start gap-2.5" role="alert">
-                    <i data-lucide="circle-alert" class="mt-0.5"></i>
-                    <div class="space-y-0.5">
+                <div class="pesan pesan--gagal" role="alert">
+                    <i data-lucide="circle-alert"></i>
+                    <div>
                         @foreach($errors->all() as $error)
                             <p>{{ $error }}</p>
                         @endforeach
@@ -63,168 +195,103 @@
                 </div>
             @endif
 
-            <form action="{{ route('login.post') }}" method="POST" id="loginForm" class="space-y-5">
+            <form action="{{ route('login.post') }}" method="POST" id="loginForm" class="form-login">
                 @csrf
 
-                {{-- Peran --}}
+                {{-- Peran: radio asli, jadi tetap bisa dipilih tanpa JS --}}
                 <fieldset>
-                    <legend class="text-[15px] font-medium text-brand-ink mb-2">Masuk sebagai</legend>
-                    <input type="hidden" name="role" id="roleInput" value="{{ old('role', 'dapur') }}">
-
-                    <div class="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Peran">
-                        <button type="button" id="role-owner" onclick="selectRole('owner')" role="radio" class="role-card">
-                            <i data-lucide="store" class="role-icon !w-7 !h-7"></i>
-                            <span class="font-display text-lg font-semibold leading-none mt-1">Owner</span>
-                            <span class="text-[13px] leading-snug text-brand-secondary">Lihat semua laporan</span>
-                        </button>
-                        <button type="button" id="role-kasir" onclick="selectRole('kasir')" role="radio" class="role-card">
-                            <i data-lucide="receipt-text" class="role-icon !w-7 !h-7"></i>
-                            <span class="font-display text-lg font-semibold leading-none mt-1">Kasir</span>
-                            <span class="text-[13px] leading-snug text-brand-secondary">Catat pesanan &amp; bayar</span>
-                        </button>
-                        <button type="button" id="role-dapur" onclick="selectRole('dapur')" role="radio" class="role-card">
-                            <i data-lucide="chef-hat" class="role-icon !w-7 !h-7"></i>
-                            <span class="font-display text-lg font-semibold leading-none mt-1">Dapur</span>
-                            <span class="text-[13px] leading-snug text-brand-secondary">Antrian &amp; produksi</span>
-                        </button>
+                    <legend>Masuk sebagai</legend>
+                    <div class="peran-grid">
+                        @foreach($daftarPeran as $nilai => [$ikon, $label, $petunjuk])
+                            <label class="role-card" title="{{ $petunjuk }}">
+                                <input type="radio" name="role" value="{{ $nilai }}" id="role-{{ $nilai }}" @checked($peranLama === $nilai)>
+                                <i data-lucide="{{ $ikon }}" class="role-icon"></i><span>{{ $label }}</span>
+                            </label>
+                        @endforeach
                     </div>
                 </fieldset>
 
-                {{-- Username --}}
                 <div>
-                    <label for="username" class="block text-[15px] font-medium text-brand-ink mb-2">Username</label>
-                    <div class="relative">
-                        <i data-lucide="user-round" class="absolute left-4 top-1/2 -translate-y-1/2 text-brand-secondary pointer-events-none"></i>
-                        <input
-                            type="text"
-                            name="username"
-                            id="username"
-                            value="{{ old('username') }}"
-                            placeholder="Masukkan username"
-                            required
-                            autocomplete="username"
-                            class="field pl-11 pr-4"
-                        >
+                    <label for="username" class="label-isian">Username</label>
+                    <div class="isian">
+                        <span class="ikon-kiri"><i data-lucide="user-round"></i></span>
+                        <input type="text" name="username" id="username" value="{{ old('username') }}" placeholder="Masukkan username" required autocomplete="username" class="field">
                     </div>
                 </div>
 
-                {{-- Password --}}
                 <div>
-                    <label for="password" class="block text-[15px] font-medium text-brand-ink mb-2">Password</label>
-                    <div class="relative">
-                        <i data-lucide="lock-keyhole" class="absolute left-4 top-1/2 -translate-y-1/2 text-brand-secondary pointer-events-none"></i>
-                        <input
-                            type="password"
-                            name="password"
-                            id="password"
-                            placeholder="Masukkan password"
-                            required
-                            autocomplete="current-password"
-                            class="field pl-11 pr-12"
-                        >
-                        <button
-                            type="button"
-                            onclick="togglePasswordVisibility()"
-                            class="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-brand-secondary hover:text-brand-ink rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/30"
-                            title="Lihat/Sembunyikan Password"
-                            aria-label="Lihat atau sembunyikan password"
-                        >
+                    <label for="password" class="label-isian">Password</label>
+                    <div class="isian">
+                        <span class="ikon-kiri"><i data-lucide="lock-keyhole"></i></span>
+                        <input type="password" name="password" id="password" placeholder="Masukkan password" required autocomplete="current-password" class="field pr-12">
+                        <button type="button" onclick="togglePasswordVisibility()" class="tombol-mata absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center teks-redup hover:text-brand-ink rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-red/30" title="Lihat/Sembunyikan Password" aria-label="Lihat atau sembunyikan password">
                             <span id="eyeIconOpen"><i data-lucide="eye"></i></span>
                             <span id="eyeIconClosed" class="hidden"><i data-lucide="eye-off"></i></span>
                         </button>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between">
-                    <label class="flex items-center gap-2.5 cursor-pointer select-none text-brand-ink text-[15px]">
+                <div class="baris-ingat">
+                    <label class="flex items-center gap-2.5 cursor-pointer select-none">
                         <input type="checkbox" name="remember" id="remember" class="w-[18px] h-[18px] accent-brand-red">
                         Ingat saya
                     </label>
-                    <a href="javascript:void(0)" onclick="alert('Silakan hubungi Owner untuk mereset kata sandi Anda.')" class="text-brand-red hover:underline underline-offset-2 text-[15px] font-medium">
-                        Lupa password?
-                    </a>
+                    <a href="javascript:void(0)" onclick="alert('Silakan hubungi Owner untuk mereset kata sandi Anda.')" class="tautan-merah hover:underline underline-offset-2">Lupa password?</a>
                 </div>
 
-                <button
-                    type="submit"
-                    id="submitBtn"
-                    class="w-full h-12 px-4 bg-brand-red hover:bg-brand-redHover disabled:opacity-70 disabled:cursor-wait text-white font-semibold rounded transition-colors text-base flex items-center justify-center gap-2"
-                >
+                <button type="submit" id="submitBtn" class="tombol-masuk">
                     <span id="submitBtnIcon"><i data-lucide="log-in"></i></span>
-                    <span id="submitBtnText">Masuk sebagai Dapur</span>
+                    <span id="submitBtnText">Masuk sebagai {{ $daftarPeran[$peranLama][1] ?? 'Dapur' }}</span>
                 </button>
 
-                <p class="text-center text-brand-secondary text-[15px]">
-                    Belum punya akun? <span class="text-brand-ink font-medium">Hubungi Owner.</span>
-                </p>
+                <p class="catatan-akun teks-redup">Belum punya akun? <span class="text-brand-ink font-medium">Hubungi Owner.</span></p>
             </form>
+        </section>
+    </div>
 
-            @env('local')
-                <p class="mt-8 pt-4 border-t border-dashed border-brand-border text-center text-[13px] text-brand-secondary leading-relaxed">
-                    Akun demo (password <code class="font-mono">password123</code>):
-                    <button type="button" onclick="quickFill('owner', 'owner', 'password123')" class="underline underline-offset-2 hover:text-brand-red">owner</button> &middot;
-                    <button type="button" onclick="quickFill('kasir', 'kasir', 'password123')" class="underline underline-offset-2 hover:text-brand-red">kasir</button> &middot;
-                    <button type="button" onclick="quickFill('dapur', 'agus', 'password123')" class="underline underline-offset-2 hover:text-brand-red">agus (dapur)</button>
-                </p>
-            @endenv
+    <footer class="footer-mini teks-redup">&copy; 2026 Dimsum Bang Jek &middot; Tim AstroBoys &middot; Foto: ilustrasi</footer>
+</main>
 
-            <p class="mt-8 text-center text-[13px] text-brand-secondary/70">&copy; 2026 Dimsum Bang Jek &middot; Tim AstroBoys</p>
-        </div>
-    </main>
+<script>
+    const roleTitles = { owner: 'Owner', kasir: 'Kasir', dapur: 'Dapur' };
+    const peranTerpilih = () => (document.querySelector('input[name="role"]:checked') || {}).value || 'dapur';
+    const setTeksTombol = () => { document.getElementById('submitBtnText').textContent = 'Masuk sebagai ' + roleTitles[peranTerpilih()]; };
 
-    <script>
-        const roleTitles = { owner: 'Owner', kasir: 'Kasir', dapur: 'Dapur' };
+    document.querySelectorAll('input[name="role"]').forEach((r) => r.addEventListener('change', setTeksTombol));
 
-        function selectRole(role) {
-            document.getElementById('roleInput').value = role;
-            Object.keys(roleTitles).forEach(r => {
-                document.getElementById('role-' + r).setAttribute('aria-checked', r === role ? 'true' : 'false');
-            });
-            document.getElementById('submitBtnText').textContent = 'Masuk sebagai ' + roleTitles[role];
-        }
+    function togglePasswordVisibility() {
+        const passInput = document.getElementById('password');
+        const show = passInput.type === 'password';
+        passInput.type = show ? 'text' : 'password';
+        document.getElementById('eyeIconOpen').classList.toggle('hidden', show);
+        document.getElementById('eyeIconClosed').classList.toggle('hidden', !show);
+    }
 
-        function togglePasswordVisibility() {
-            const passInput = document.getElementById('password');
-            const show = passInput.type === 'password';
-            passInput.type = show ? 'text' : 'password';
-            document.getElementById('eyeIconOpen').classList.toggle('hidden', show);
-            document.getElementById('eyeIconClosed').classList.toggle('hidden', !show);
-        }
+    // Sapaan sesuai jam di perangkat pengguna.
+    (function () {
+        const h = new Date().getHours();
+        const waktu = h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam';
+        document.getElementById('sapaan').textContent = 'Selamat ' + waktu;
+    })();
 
-        function quickFill(role, username, password) {
-            selectRole(role);
-            document.getElementById('username').value = username;
-            document.getElementById('password').value = password;
-        }
+    // Status tombol saat dikirim, supaya tidak diklik dua kali.
+    document.getElementById('loginForm').addEventListener('submit', () => {
+        document.getElementById('submitBtn').disabled = true;
+        document.getElementById('submitBtnIcon').innerHTML = '<i data-lucide="loader-circle" class="animate-spin"></i>';
+        document.getElementById('submitBtnText').textContent = 'Memeriksa…';
+        window.renderIcons();
+    });
 
-        // Sapaan sesuai jam di perangkat pengguna.
-        function setSapaan() {
-            const h = new Date().getHours();
-            const waktu = h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam';
-            document.getElementById('sapaan').textContent = 'Selamat ' + waktu;
-        }
+    // Kembali lewat tombol Back: pulihkan tombol.
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) return;
+        document.getElementById('submitBtn').disabled = false;
+        document.getElementById('submitBtnIcon').innerHTML = '<i data-lucide="log-in"></i>';
+        setTeksTombol();
+        window.renderIcons();
+    });
 
-        // Status tombol saat dikirim, supaya tidak diklik dua kali.
-        document.getElementById('loginForm').addEventListener('submit', () => {
-            document.getElementById('submitBtn').disabled = true;
-            document.getElementById('submitBtnIcon').innerHTML = '<i data-lucide="loader-circle" class="animate-spin"></i>';
-            document.getElementById('submitBtnText').textContent = 'Memeriksa…';
-            window.renderIcons();
-        });
-
-        // Kembali lewat tombol Back: pulihkan tombol.
-        window.addEventListener('pageshow', (e) => {
-            if (!e.persisted) return;
-            document.getElementById('submitBtn').disabled = false;
-            document.getElementById('submitBtnIcon').innerHTML = '<i data-lucide="log-in"></i>';
-            selectRole(document.getElementById('roleInput').value || 'dapur');
-            window.renderIcons();
-        });
-
-        window.addEventListener('DOMContentLoaded', () => {
-            setSapaan();
-            selectRole(document.getElementById('roleInput').value || 'dapur');
-        });
-    </script>
+    setTeksTombol();
+</script>
 </body>
 </html>
