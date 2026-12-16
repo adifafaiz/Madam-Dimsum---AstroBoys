@@ -1,0 +1,35 @@
+# Uji black-box DimsumKu (Playwright)
+
+TC-01 s.d. TC-14 dijalankan lewat browser (Google Chrome terpasang) dengan data menu asli
+Dimsum Bang Jek (semua Rp14.000).
+
+```powershell
+cd backend\tests\blackbox
+npm install          # sekali saja
+npm test             # jalankan TC-01..TC-14
+npm run laporan      # buka laporan HTML
+```
+
+- **Database UAT tidak disentuh.** Setiap kali dijalankan dibuat database uji baru
+  `hasil/db-uji.sqlite` (`migrate --seed`), dan server uji (port 8130) memakai database itu.
+  Stok awal seeder: Siomay Ayam 48, Hakau 4, Siomay Nori 6.
+- File cadangan yang dibuat TC-13/TC-14 dihapus lagi dari `storage/app/private/backups` setelah uji.
+- Tangkapan layar tiap TC ada di `hasil/screenshot/` (folder `hasil/` di-gitignore).
+- Login dibatasi 5x/menit per username, jadi tiap peran login lewat formulir sekali lalu sesinya dipakai ulang.
+
+| TC | Skenario | Hasil yang diharapkan |
+|---|---|---|
+| TC-01 | Login akun valid | Kasir → Transaksi Baru, Owner → Dasbor, Dapur → Antrian Pesanan |
+| TC-02 | Password salah | Tetap di login, "Username atau password salah" |
+| TC-03 | Kasir buka menu Owner | 403 |
+| TC-04 | Tambah produk | "Dimsum Uji" tersimpan di Menu & Harga, riwayat "Stok awal" 48 |
+| TC-05 | Harga tidak valid | Harga kosong & −5000 ditolak (browser dan server) |
+| TC-06 | Catat transaksi | Siomay Ayam ×2, Hakau ×1, Siomay Nori ×3 → total Rp84.000, kembalian Rp16.000 |
+| TC-07 | Stok berkurang | Siomay Ayam 48→46, Hakau 4→3, Siomay Nori 6→3 |
+| TC-08 | Jumlah tidak wajar | Melebihi stok diperingatkan; 0, −1, 999 ditolak |
+| TC-09 | Tambah stok | Hakau +20 (3→23), Siomay Nori +24 (3→27), tercatat "Stok masuk" |
+| TC-10 | Cari riwayat | Hari ini 8 transaksi, kemarin 6; detail item, dibayar, kembalian |
+| TC-11 | Laporan penjualan | Total harian = jumlah riwayat hari ini; bulanan ≥ harian; kelipatan Rp14.000 |
+| TC-12 | Status pesanan | Dapur: baru → diproses → siap → selesai; status tampil di kasir & owner |
+| TC-13 | Backup | Cadangan manual dibuat, ukuran tampil (KB) |
+| TC-14 | Restore | Produk yang dinonaktifkan setelah backup aktif kembali setelah dipulihkan |

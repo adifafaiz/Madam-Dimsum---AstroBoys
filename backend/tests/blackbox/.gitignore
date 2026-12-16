@@ -1,0 +1,3 @@
+node_modules/
+# Database uji, tangkapan layar, dan laporan hasil uji: dibuat ulang setiap kali dijalankan
+hasil/

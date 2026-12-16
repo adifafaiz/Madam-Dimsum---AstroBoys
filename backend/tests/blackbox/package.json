@@ -1,0 +1,12 @@
+{
+  "name": "dimsumku-blackbox",
+  "private": true,
+  "description": "Uji black-box DimsumKu (Playwright) - TC-01 s.d. TC-14 dengan menu asli Dimsum Bang Jek",
+  "scripts": {
+    "test": "playwright test",
+    "laporan": "playwright show-report hasil/laporan"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0"
+  }
+}
