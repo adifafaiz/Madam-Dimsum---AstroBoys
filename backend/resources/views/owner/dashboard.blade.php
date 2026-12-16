@@ -39,6 +39,9 @@
             @if($adaTerlaris)
                 <b>{{ $produkTerlarisNama }}</b> paling laku hari ini ({{ $produkTerlarisPorsi }} porsi).
             @endif
+            @if($laporanBahan->count())
+                Dapur mengirim <a href="#laporan-bahan" class="underline decoration-[#EADFD3] decoration-2 underline-offset-4 hover:decoration-brand-red"><b class="sorot">{{ $laporanBahan->count() }} laporan bahan</b></a> yang belum ditangani.
+            @endif
             @if($stokMenipisCount > 0)
                 <a href="#restock" class="underline decoration-[#EADFD3] decoration-2 underline-offset-4 hover:decoration-brand-red"><b class="sorot">{{ $stokMenipisCount }} produk</b> stoknya menipis</a> dan perlu di-restock.
             @else
@@ -46,6 +49,55 @@
             @endif
         </p>
     </section>
+
+    <!-- ==================== LAPORAN BAHAN DARI DAPUR (feedback UAT #7) ==================== -->
+    @if($laporanBahan->count())
+        @php
+            $gayaUrgensi = [
+                'tinggi' => ['bg-[#FCE6E3] text-[#B0261D]', 'flame'],
+                'sedang' => ['bg-[#FBEBDC] text-[#A8571A]', 'clock'],
+                'rendah' => ['bg-[#EEF3EA] text-[#3F6B35]', 'hourglass'],
+            ];
+        @endphp
+        <section id="laporan-bahan" class="kartu scroll-mt-24" aria-labelledby="judulLaporanBahan">
+            <div class="px-6 pt-6 pb-4 flex items-center justify-between gap-3">
+                <div>
+                    <h3 id="judulLaporanBahan" class="kartu-judul">Laporan Bahan dari Dapur</h3>
+                    <p class="text-[15px] text-brand-secondary mt-0.5">Bahan baku yang dilaporkan habis atau menipis.</p>
+                </div>
+                <span class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-brand-red text-white text-[13px] font-semibold whitespace-nowrap shrink-0">
+                    {{ $laporanBahan->count() }} baru
+                </span>
+            </div>
+            <ul class="border-t border-brand-border divide-y divide-brand-border">
+                @foreach($laporanBahan as $lap)
+                    @php [$kelasUrgensi, $ikonUrgensi] = $gayaUrgensi[$lap->urgensi] ?? $gayaUrgensi['rendah']; @endphp
+                    <li class="px-6 py-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="text-base font-semibold text-brand-ink">{{ $lap->nama_bahan }}</p>
+                                <span class="inline-flex items-center gap-1 h-6 px-2 rounded-full text-[13px] font-semibold {{ $kelasUrgensi }}">
+                                    <i data-lucide="{{ $ikonUrgensi }}" class="!w-3.5 !h-3.5"></i> {{ $lap->label_urgensi }}
+                                </span>
+                            </div>
+                            @if($lap->keterangan)
+                                <p class="text-[15px] text-brand-ink mt-1 break-words">{{ $lap->keterangan }}</p>
+                            @endif
+                            <p class="text-[13px] text-brand-secondary mt-1">
+                                {{ $lap->user->name ?? 'Dapur' }} &middot; {{ $lap->created_at->locale('id')->diffForHumans() }}
+                            </p>
+                        </div>
+                        <form action="{{ route('owner.laporan-bahan.selesai', $lap) }}" method="POST" class="shrink-0">
+                            @csrf
+                            <button type="submit" class="btn btn-secondary btn-sm" data-loading-text="Menyimpan…">
+                                <i data-lucide="check" class="!w-4 !h-4"></i> Tandai selesai
+                            </button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
 
     <!-- ==================== GRAFIK & RESTOCK ==================== -->
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">

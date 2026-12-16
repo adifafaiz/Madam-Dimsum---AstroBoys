@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DapurController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\LaporanBahanController;
 use App\Http\Controllers\OwnerController;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -53,6 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/pemasok/{supplier}', [OwnerController::class, 'updatePemasok']);
         Route::delete('/pemasok/{supplier}', [OwnerController::class, 'destroyPemasok']);
         Route::get('/laporan', [OwnerController::class, 'laporan']);
+        Route::post('/laporan-bahan/{laporan}/selesai', [LaporanBahanController::class, 'selesai']);
     });
 
     // Dapur API Endpoints (untuk Frontend Standalone)
@@ -63,6 +65,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/catat-produksi', [DapurController::class, 'storeProduksi']);
         Route::get('/stok', [DapurController::class, 'stok']);
         Route::get('/riwayat-produksi', [DapurController::class, 'riwayatProduksi']);
+        Route::get('/lapor-bahan', [LaporanBahanController::class, 'index']);
+        Route::post('/lapor-bahan', [LaporanBahanController::class, 'store']);
     });
 
     // Kasir API Endpoints (untuk Frontend Standalone)

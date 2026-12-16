@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DapurController;
 use App\Http\Controllers\KasirController;
+use App\Http\Controllers\LaporanBahanController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\PromoController;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,9 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->group(function () {
     Route::post('/promo/{promo}', [PromoController::class, 'update'])->name('owner.promo.update');
     Route::post('/promo/{promo}/toggle', [PromoController::class, 'toggle'])->name('owner.promo.toggle');
 
+    // Feedback UAT #7: laporan bahan baku dari dapur
+    Route::post('/laporan-bahan/{laporan}/selesai', [LaporanBahanController::class, 'selesai'])->name('owner.laporan-bahan.selesai');
+
     // Frame 8: Pengguna & Hak Akses
     Route::get('/pengguna', [OwnerController::class, 'pengguna'])->name('owner.pengguna');
     Route::post('/pengguna', [OwnerController::class, 'storePengguna'])->name('owner.pengguna.store');
@@ -79,6 +83,10 @@ Route::middleware(['auth', 'role:dapur'])->prefix('dapur')->group(function () {
 
     // Frame 4: Riwayat Produksi
     Route::get('/riwayat-produksi', [DapurController::class, 'riwayatProduksi'])->name('dapur.riwayat-produksi');
+
+    // Feedback UAT #7: lapor bahan baku habis/menipis ke owner
+    Route::get('/lapor-bahan', [LaporanBahanController::class, 'index'])->name('dapur.lapor-bahan');
+    Route::post('/lapor-bahan', [LaporanBahanController::class, 'store'])->name('dapur.lapor-bahan.store');
 });
 
 // Halaman Khusus Kasir (Mockup Kasir Frame 1 s.d. 4)

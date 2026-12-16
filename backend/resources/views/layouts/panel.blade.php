@@ -1,5 +1,6 @@
 {{-- Layout bersama halaman Owner, Kasir & Dapur. Data dari @extends: $peran, $ikonPeran,
-     $menu (route, icon, label, opsional aktif = daftar pola route yang menandai menu aktif). --}}
+     $menu (route, icon, label, opsional aktif = daftar pola route yang menandai menu aktif,
+     opsional badge = angka kecil di kanan menu, disembunyikan bila 0). --}}
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -31,6 +32,9 @@
                        class="flex items-center gap-3 h-11 px-3.5 rounded text-[15px] transition-colors {{ $aktif ? 'bg-brand-red text-white font-semibold' : 'text-[#CDBFB3] hover:text-white hover:bg-white/[0.06]' }}">
                         <i data-lucide="{{ $m['icon'] }}"></i>
                         <span>{{ $m['label'] }}</span>
+                        @if(!empty($m['badge']))
+                            <span class="ml-auto min-w-[24px] h-6 px-1.5 rounded-full text-[13px] font-bold flex items-center justify-center {{ $aktif ? 'bg-white text-brand-red' : 'bg-brand-red text-white' }}" aria-label="{{ $m['badge'] }} {{ $m['badge_label'] ?? 'baru' }}">{{ $m['badge'] > 99 ? '99+' : $m['badge'] }}</span>
+                        @endif
                     </a>
                 @endforeach
             </nav>

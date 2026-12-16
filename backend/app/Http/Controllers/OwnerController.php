@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exceptions\PembatalanDitolakException;
 use App\Models\ActivityLog;
 use App\Models\Backup;
+use App\Models\LaporanBahan;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -72,6 +73,9 @@ class OwnerController extends Controller
 
         $rekomendasiPromo = $this->rekomendasiPromo();
 
+        // Feedback UAT #7: laporan bahan baku dari dapur yang belum ditangani
+        $laporanBahan = LaporanBahan::with('user:id,name')->baru()->urutUrgensi()->get();
+
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => true,
@@ -91,6 +95,7 @@ class OwnerController extends Controller
                     'restock_list' => $produkRestockList,
                     'transaksi_terbaru' => $transaksiTerbaru,
                     'rekomendasi_promo' => $rekomendasiPromo,
+                    'laporan_bahan_baru' => $laporanBahan,
                 ]
             ]);
         }
@@ -108,7 +113,8 @@ class OwnerController extends Controller
             'grafik',
             'produkRestockList',
             'transaksiTerbaru',
-            'rekomendasiPromo'
+            'rekomendasiPromo',
+            'laporanBahan'
         ));
     }
 
