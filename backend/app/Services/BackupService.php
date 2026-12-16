@@ -8,6 +8,7 @@ use App\Models\Setting;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Exceptions\CadanganTidakValidException;
 use RuntimeException;
 
 /**
@@ -112,25 +113,25 @@ class BackupService
     }
 
     /**
-     * Baca & periksa isi file cadangan. Melempar RuntimeException dengan pesan
+     * Baca & periksa isi file cadangan. Melempar CadanganTidakValidException dengan pesan
      * Bahasa Indonesia yang aman ditampilkan ke pengguna.
      */
     public function baca(Backup $backup): array
     {
         if (! $this->fileAda($backup)) {
-            throw new RuntimeException('File cadangan tidak ditemukan.');
+            throw new CadanganTidakValidException('File cadangan tidak ditemukan.');
         }
 
         $isi = json_decode((string) $this->disk()->get($backup->file_path), true);
         if (! is_array($isi) || ($isi['format'] ?? null) !== self::FORMAT || ! is_array($isi['tabel'] ?? null)) {
-            throw new RuntimeException('File cadangan rusak atau bukan cadangan DimsumKu.');
+            throw new CadanganTidakValidException('File cadangan rusak atau bukan cadangan DimsumKu.');
         }
         foreach (self::TABEL as $tabel) {
             if (! array_key_exists($tabel, $isi['tabel']) && in_array($tabel, self::TABEL_OPSIONAL, true)) {
                 $isi['tabel'][$tabel] = [];
             }
             if (! array_key_exists($tabel, $isi['tabel']) || ! is_array($isi['tabel'][$tabel])) {
-                throw new RuntimeException('File cadangan tidak lengkap.');
+                throw new CadanganTidakValidException('File cadangan tidak lengkap.');
             }
         }
 
@@ -149,7 +150,7 @@ class BackupService
 
         $pengaman = $this->buat('manual');
         if ($pengaman->status !== 'berhasil') {
-            throw new RuntimeException('Gagal membuat cadangan pengaman, pemulihan dibatalkan.');
+            throw new CadanganTidakValidException('Gagal membuat cadangan pengaman, pemulihan dibatalkan.');
         }
 
         DB::transaction(function () use ($isi) {

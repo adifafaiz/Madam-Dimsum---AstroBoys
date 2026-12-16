@@ -220,13 +220,7 @@ class DapurController extends Controller
             return redirect()->route('dapur.stok')->with('success', 'Hasil produksi berhasil dicatat dan stok telah diperbarui!');
         } catch (\Exception $e) {
             DB::rollBack();
-            if ($request->wantsJson() || $request->is('api/*')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Gagal mencatat produksi: ' . $e->getMessage(),
-                ], 500);
-            }
-            return back()->withInput()->withErrors(['error' => 'Gagal mencatat produksi: ' . $e->getMessage()]);
+            return $this->gagal($request, $e, 'Gagal mencatat produksi. Silakan coba lagi.');
         }
     }
 

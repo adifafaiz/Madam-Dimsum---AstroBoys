@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\CadanganTidakValidException;
 use App\Exceptions\PembatalanDitolakException;
 use App\Models\ActivityLog;
 use App\Models\Backup;
@@ -500,13 +501,7 @@ class OwnerController extends Controller
             return redirect()->route('owner.produk')->with('success', "Produk '{$product->nama}' berhasil ditambahkan!");
         } catch (\Exception $e) {
             DB::rollBack();
-            if ($request->wantsJson() || $request->is('api/*')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Gagal menyimpan produk: ' . $e->getMessage(),
-                ], 500);
-            }
-            return back()->withInput()->withErrors(['error' => 'Gagal menyimpan produk: ' . $e->getMessage()]);
+            return $this->gagal($request, $e, 'Gagal menyimpan produk. Silakan coba lagi.');
         }
     }
 
@@ -597,13 +592,7 @@ class OwnerController extends Controller
             return redirect()->route('owner.produk')->with('success', "Data produk '{$product->nama}' berhasil diperbarui!");
         } catch (\Exception $e) {
             DB::rollBack();
-            if ($request->wantsJson() || $request->is('api/*')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Gagal memperbarui produk: ' . $e->getMessage(),
-                ], 500);
-            }
-            return back()->withInput()->withErrors(['error' => 'Gagal memperbarui produk: ' . $e->getMessage()]);
+            return $this->gagal($request, $e, 'Gagal memperbarui produk. Silakan coba lagi.');
         }
     }
 
@@ -734,13 +723,7 @@ class OwnerController extends Controller
             return redirect()->route('owner.pemasok')->with('success', 'Stok masuk berhasil dicatat! Seluruh stok terkait telah diperbarui.');
         } catch (\Exception $e) {
             DB::rollBack();
-            if ($request->wantsJson() || $request->is('api/*')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Gagal mencatat stok masuk: ' . $e->getMessage(),
-                ], 500);
-            }
-            return back()->withInput()->withErrors(['error' => 'Gagal mencatat stok masuk: ' . $e->getMessage()]);
+            return $this->gagal($request, $e, 'Gagal mencatat stok masuk. Silakan coba lagi.');
         }
     }
 
@@ -1380,7 +1363,8 @@ class OwnerController extends Controller
 
         try {
             $pengaman = $service->pulihkan($backup, Auth::id());
-        } catch (\RuntimeException $e) {
+        } catch (CadanganTidakValidException $e) {
+            // Pesan buatan BackupService (file hilang/rusak), aman ditampilkan
             return redirect()->route('owner.pencadangan')->withErrors(['backup' => $e->getMessage()]);
         } catch (\Throwable $e) {
             report($e);
