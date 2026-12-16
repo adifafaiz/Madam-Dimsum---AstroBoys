@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DapurController;
 use App\Http\Controllers\KasirController;
 use App\Http\Controllers\OwnerController;
+use App\Http\Controllers\PromoController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -41,6 +42,12 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->group(function () {
     // Frame 7: Riwayat Transaksi & Pembatalan
     Route::get('/riwayat-transaksi', [OwnerController::class, 'riwayatTransaksi'])->name('owner.riwayat-transaksi');
     Route::post('/transaksi/{order}/batal', [OwnerController::class, 'batalkanTransaksi'])->name('owner.transaksi.batal');
+
+    // Feedback UAT #4: Promo per produk
+    Route::get('/promo', [PromoController::class, 'index'])->name('owner.promo');
+    Route::post('/promo', [PromoController::class, 'store'])->name('owner.promo.store');
+    Route::post('/promo/{promo}', [PromoController::class, 'update'])->name('owner.promo.update');
+    Route::post('/promo/{promo}/toggle', [PromoController::class, 'toggle'])->name('owner.promo.toggle');
 
     // Frame 8: Pengguna & Hak Akses
     Route::get('/pengguna', [OwnerController::class, 'pengguna'])->name('owner.pengguna');

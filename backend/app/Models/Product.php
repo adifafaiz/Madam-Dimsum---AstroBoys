@@ -53,6 +53,25 @@ class Product extends Model
         return 0;
     }
 
+    public function promos()
+    {
+        return $this->hasMany(Promo::class);
+    }
+
+    /** Promo yang sedang berlaku hari ini (paling banyak satu, karena promo aktif tidak boleh bentrok). */
+    public function promoBerlaku()
+    {
+        return $this->hasOne(Promo::class)->berlaku()->latest('id');
+    }
+
+    /** Harga yang dibayar pelanggan hari ini: harga promo bila ada promo berlaku, selain itu harga normal. */
+    public function hargaBerlaku(): float
+    {
+        $promo = $this->promoBerlaku;
+
+        return $promo ? $promo->hargaSetelahDiskon((float) $this->harga) : (float) $this->harga;
+    }
+
     public function supplier()
     {
         return $this->belongsTo(Supplier::class);

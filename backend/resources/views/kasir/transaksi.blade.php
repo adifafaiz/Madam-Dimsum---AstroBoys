@@ -55,10 +55,10 @@
                     class="product-card text-left bg-white rounded border border-brand-border overflow-hidden flex flex-col disabled:opacity-55 disabled:cursor-not-allowed"
                     data-id="{{ $p->id }}"
                     data-nama="{{ $p->nama }}"
-                    data-harga="{{ $p->harga }}"
+                    data-harga="{{ $p->harga_bayar }}"
                     data-stok="{{ $p->stok }}"
                     data-kategori="{{ $p->kategori }}"
-                    onclick="addToCart({{ $p->id }}, '{{ addslashes($p->nama) }}', {{ $p->harga }}, {{ $p->stok }})"
+                    onclick="addToCart({{ $p->id }}, '{{ addslashes($p->nama) }}', {{ $p->harga_bayar }}, {{ $p->stok }}, {{ $p->promoBerlaku ? $p->harga : 'null' }})"
                     @disabled($p->stok <= 0)
                 >
                     <div class="relative w-full">
@@ -72,13 +72,24 @@
                             <span class="absolute left-2 top-2 h-6 px-2 inline-flex items-center rounded text-[13px] font-medium bg-white/90 text-[#2E7D4F]">Sisa {{ $p->stok }}</span>
                         @endif
 
+                        @if($p->promoBerlaku)
+                            <span class="absolute left-2 bottom-2 h-6 px-2 inline-flex items-center gap-1 rounded text-[13px] font-semibold bg-brand-red text-white"><i data-lucide="badge-percent" class="!w-3.5 !h-3.5"></i>Promo {{ $p->promoBerlaku->label_diskon }}</span>
+                        @endif
+
                         {{-- Jumlah di keranjang, diisi lewat JS --}}
                         <span class="badge-qty hidden absolute right-2 top-2 min-w-[28px] h-7 px-1.5 rounded-full bg-brand-red text-white text-[15px] font-bold items-center justify-center"></span>
                     </div>
 
                     <div class="p-3 flex-1 flex flex-col justify-between gap-1.5">
                         <p class="text-base font-semibold text-brand-ink leading-snug line-clamp-2">{{ $p->nama }}</p>
-                        <p class="text-base font-bold text-brand-ink">Rp {{ number_format($p->harga, 0, ',', '.') }}</p>
+                        @if($p->promoBerlaku)
+                            <p class="leading-tight">
+                                <span class="text-[13px] text-brand-secondary line-through">Rp {{ number_format($p->harga, 0, ',', '.') }}</span>
+                                <span class="block text-base font-bold text-brand-red">Rp {{ number_format($p->harga_bayar, 0, ',', '.') }}</span>
+                            </p>
+                        @else
+                            <p class="text-base font-bold text-brand-ink">Rp {{ number_format($p->harga, 0, ',', '.') }}</p>
+                        @endif
                     </div>
                 </button>
             @endforeach
@@ -234,9 +245,9 @@
         const hakau = productsData.find(p => p.nama.includes('Hakau'));
         const bakpao = productsData.find(p => p.nama.includes('Bakpao'));
 
-        if (siomay) cart.push({ id: siomay.id, nama: siomay.nama, harga: siomay.harga, qty: 2, maxStok: siomay.stok });
-        if (hakau) cart.push({ id: hakau.id, nama: hakau.nama, harga: hakau.harga, qty: 1, maxStok: hakau.stok });
-        if (bakpao) cart.push({ id: bakpao.id, nama: bakpao.nama, harga: bakpao.harga, qty: 3, maxStok: bakpao.stok });
+        if (siomay) cart.push({ id: siomay.id, nama: siomay.nama, harga: Number(siomay.harga_bayar), hargaAsli: siomay.promo_berlaku ? Number(siomay.harga) : null, qty: 2, maxStok: siomay.stok });
+        if (hakau) cart.push({ id: hakau.id, nama: hakau.nama, harga: Number(hakau.harga_bayar), hargaAsli: hakau.promo_berlaku ? Number(hakau.harga) : null, qty: 1, maxStok: hakau.stok });
+        if (bakpao) cart.push({ id: bakpao.id, nama: bakpao.nama, harga: Number(bakpao.harga_bayar), hargaAsli: bakpao.promo_berlaku ? Number(bakpao.harga) : null, qty: 3, maxStok: bakpao.stok });
 
         document.getElementById('dibayarInput').value = 100000;
         @endenv
@@ -252,7 +263,7 @@
         if (e.key === 'Escape' && modal) modal.remove();
     });
 
-    function addToCart(id, nama, harga, maxStok) {
+    function addToCart(id, nama, harga, maxStok, hargaAsli = null) {
         const existing = cart.find(item => item.id === id);
         if (existing) {
             if (existing.qty < maxStok) {
@@ -262,7 +273,7 @@
                 return;
             }
         } else {
-            cart.push({ id, nama, harga, qty: 1, maxStok });
+            cart.push({ id, nama, harga, hargaAsli, qty: 1, maxStok });
         }
         renderCart();
     }
@@ -313,7 +324,7 @@
                 <input type="hidden" name="items[${index}][qty]" value="${item.qty}">
                 <div class="flex-1 min-w-0">
                     <p class="text-base font-semibold truncate">${escapeHtml(item.nama)}</p>
-                    <p class="text-[13px] text-brand-secondary">@ Rp ${formatNumber(item.harga)}</p>
+                    <p class="text-[13px] text-brand-secondary">${item.hargaAsli ? `<s>Rp ${formatNumber(item.hargaAsli)}</s> <span class="font-semibold text-brand-red">@ Rp ${formatNumber(item.harga)} (promo)</span>` : `@ Rp ${formatNumber(item.harga)}`}</p>
                 </div>
                 <div class="stepper flex items-center rounded border border-brand-border bg-white overflow-hidden shrink-0">
                     <button type="button" onclick="updateQty(${item.id}, -1)" aria-label="Kurangi ${escapeHtml(item.nama)}"><i data-lucide="minus" class="!w-4 !h-4"></i></button>

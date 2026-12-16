@@ -32,10 +32,16 @@ class BackupService
         'suppliers',
         'users',
         'products',
+        'promos',
         'orders',
         'order_items',
         'stock_movements',
         'activity_logs',
+    ];
+
+    /** Tabel yang ditambahkan setelah versi awal: boleh tidak ada di file cadangan lama (dianggap kosong). */
+    public const TABEL_OPSIONAL = [
+        'promos',
     ];
 
     public const FREKUENSI = ['Harian', 'Mingguan', 'Bulanan'];
@@ -118,6 +124,9 @@ class BackupService
             throw new RuntimeException('File cadangan rusak atau bukan cadangan DimsumKu.');
         }
         foreach (self::TABEL as $tabel) {
+            if (! array_key_exists($tabel, $isi['tabel']) && in_array($tabel, self::TABEL_OPSIONAL, true)) {
+                $isi['tabel'][$tabel] = [];
+            }
             if (! array_key_exists($tabel, $isi['tabel']) || ! is_array($isi['tabel'][$tabel])) {
                 throw new RuntimeException('File cadangan tidak lengkap.');
             }

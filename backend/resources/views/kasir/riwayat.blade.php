@@ -110,7 +110,7 @@
                     @foreach($selectedOrder->items as $it)
                         <li class="flex items-baseline gap-3">
                             <span class="w-9 font-bold">{{ $it->qty }}&times;</span>
-                            <span class="flex-1 min-w-0">{{ $it->product->nama ?? 'Produk' }}</span>
+                            <span class="flex-1 min-w-0">{{ $it->product->nama ?? 'Produk' }}@if($it->hemat_satuan > 0)<span class="block text-[13px] text-brand-secondary">Promo @ Rp {{ number_format($it->harga_satuan, 0, ',', '.') }} <s>Rp {{ number_format($it->harga_asli, 0, ',', '.') }}</s></span>@endif</span>
                             <span class="font-semibold">Rp {{ number_format($it->subtotal, 0, ',', '.') }}</span>
                         </li>
                     @endforeach

@@ -83,7 +83,7 @@
                     <span>{{ $item->qty }}x {{ $item->product->nama ?? 'Item' }}</span>
                     <span>{{ number_format($item->subtotal, 0, ',', '.') }}</span>
                 </div>
-                <div class="harga-satuan">@ {{ number_format($item->harga_satuan, 0, ',', '.') }}</div>
+                <div class="harga-satuan">@ {{ number_format($item->harga_satuan, 0, ',', '.') }}@if($item->hemat_satuan > 0) (promo, normal {{ number_format($item->harga_asli, 0, ',', '.') }})@endif</div>
             </div>
         @endforeach
 

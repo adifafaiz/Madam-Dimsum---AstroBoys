@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Promo;
 use App\Models\StockMovement;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class KasirController extends Controller
     {
         $this->checkKasirAccess();
 
-        $query = Product::where('is_active', true);
+        $query = Product::with('promoBerlaku')->where('is_active', true);
 
         if ($request->filled('search')) {
             $query->where('nama', 'like', '%' . $request->search . '%');
@@ -44,6 +45,8 @@ class KasirController extends Controller
         }
 
         $products = $query->orderBy('nama', 'asc')->get();
+        // Harga yang ditampilkan & dipakai keranjang (harga promo bila ada promo berlaku)
+        $products->each(fn ($p) => $p->setAttribute('harga_bayar', $p->hargaBerlaku()));
         $categories = ['Semua', 'Dimsum Kukus', 'Dimsum Goreng', 'Bakpao'];
 
         // Cek jika ada flash data transaksi sukses (Frame 2 Modal)
@@ -104,13 +107,21 @@ class KasirController extends Controller
                     return $this->gagalTransaksi($request, 'items', $msg);
                 }
 
-                $subtotal = $product->harga * $qty;
+                // BR-08 + promo: harga dihitung ulang di server, bukan dari browser.
+                // harga_satuan = harga yang benar-benar dibayar, harga_asli = harga normal.
+                $promo = Promo::berlaku()->where('product_id', $product->id)->latest('id')->first();
+                $hargaAsli = (float) $product->harga;
+                $hargaBayar = $promo ? $promo->hargaSetelahDiskon($hargaAsli) : $hargaAsli;
+
+                $subtotal = $hargaBayar * $qty;
                 $totalHarga += $subtotal;
 
                 $orderItemsData[] = [
                     'product' => $product,
                     'qty' => $qty,
-                    'harga_satuan' => $product->harga,
+                    'harga_satuan' => $hargaBayar,
+                    'harga_asli' => $hargaAsli,
+                    'promo_id' => $promo?->id,
                     'subtotal' => $subtotal,
                 ];
             }
@@ -150,6 +161,8 @@ class KasirController extends Controller
                     'product_id' => $product->id,
                     'qty' => $oi['qty'],
                     'harga_satuan' => $oi['harga_satuan'],
+                    'harga_asli' => $oi['harga_asli'],
+                    'promo_id' => $oi['promo_id'],
                     'subtotal' => $oi['subtotal'],
                 ]);
 
