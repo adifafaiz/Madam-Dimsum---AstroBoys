@@ -30,7 +30,7 @@ class BackupTest extends TestCase
         Storage::fake('local');
 
         $this->owner = User::create(['name' => 'Madam Owner', 'username' => 'owner', 'role' => 'owner', 'password' => bcrypt('password123'), 'is_active' => true]);
-        $this->siomay = Product::create(['nama' => 'Siomay Ayam', 'kategori' => 'Dimsum Kukus', 'satuan' => 'Porsi', 'harga' => 15000, 'stok' => 40, 'stok_minimum' => 10, 'is_active' => true]);
+        $this->siomay = Product::create(['nama' => 'Siomay Ayam', 'kategori' => 'Dimsum Kukus', 'satuan' => 'Porsi', 'harga' => 14000, 'stok' => 40, 'stok_minimum' => 10, 'is_active' => true]);
     }
 
     protected function tearDown(): void

@@ -15,6 +15,9 @@ Peran (users.role): owner, kasir, dapur. Login: user memilih peran + username + 
 - order_items: id, order_id FK, product_id FK, qty, harga_satuan, subtotal
 - stock_movements: id, product_id FK, user_id FK, supplier_id FK null, order_id FK null, tanggal, jenis enum(stok_awal,masuk,produksi,terjual,penyesuaian), qty (+ tambah / − kurang), saldo_setelah, sesi enum(pagi,sore) null, keterangan null
 
+## Menu (produk)
+Menu asli Dimsum Bang Jek, semua Rp14.000 (App\Support\MenuAsli): Dimsum Kukus = Siomay Ayam, Siomay Kepiting, Siomay Udang, Siomay Seafood, Hakau, Siomay Nori, Hisit; Dimsum Goreng = Lumpia Kulit Tahu Udang, Lumpia Ayam, Lumpia Udang, Kumis Naga, Ekado. Database yang sudah berisi data disesuaikan dengan `php artisan menu:sesuaikan-asli` (simulasi; tambah `--jalankan` untuk menerapkan), bukan migrate:fresh/db:seed.
+
 ## Aturan bisnis
 - BR-01: setiap perubahan products.stok selalu disertai 1 baris stock_movements dalam SATU transaksi database. Stok tidak boleh negatif.
 - BR-02: jenis pergerakan: stok_awal (tambah produk), masuk (dari pemasok, oleh owner), produksi (dapur), terjual (transaksi kasir), penyesuaian (edit stok oleh owner atau batal transaksi).
@@ -41,13 +44,13 @@ Peran (users.role): owner, kasir, dapur. Login: user memilih peran + username + 
 - Laporan 1 bulan tampil < 5 detik; backup otomatis harian default 02:00 dan bisa dipulihkan.
 
 ## Skenario UAT (wajib lulus)
-- UAT-01 Kasir: Siomay Ayam x2, Hakau Udang x1, Bakpao Coklat x3, bayar 100000 -> total 84000, kembalian 16000, stok berkurang, status baru.
-- UAT-02 Kasir: pesan Hakau Udang 5 saat stok 4 -> ditolak.
+- UAT-01 Kasir: Siomay Ayam x2, Hakau x1, Siomay Nori x3 (semua Rp14.000), bayar 100000 -> total 84000, kembalian 16000, stok berkurang, status baru.
+- UAT-02 Kasir: pesan Hakau 5 saat stok 4 -> ditolak.
 - UAT-03 Kasir memanggil API owner -> 403.
 - UAT-04 Dapur: status baru -> diproses -> siap -> selesai; status mundur ditolak.
-- UAT-05 Dapur: produksi sore Hakau Udang +20 -> stok 4 jadi 24, jenis produksi.
+- UAT-05 Dapur: produksi sore Hakau +20 -> stok 4 jadi 24, jenis produksi.
 - UAT-06 Owner: tambah produk stok awal 48, minimum 10 -> Aman, tercatat stok_awal 48.
-- UAT-07 Owner: stok masuk Pemasok A Bakpao Coklat +24 -> stok 6 jadi 30, jenis masuk.
+- UAT-07 Owner: stok masuk Pemasok A Siomay Nori +24 -> stok 6 jadi 30, jenis masuk.
 - UAT-08 Owner: cari transaksi per tanggal -> detail item, dibayar, kembalian tampil.
 - UAT-09 Owner: ekspor laporan November ke Excel -> berisi total, jumlah transaksi, produk terlaris.
 - UAT-10 Owner nonaktifkan akun Dani -> Dani tidak bisa login, transaksinya tetap ada.

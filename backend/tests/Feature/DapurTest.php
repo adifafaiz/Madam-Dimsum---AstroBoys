@@ -61,7 +61,7 @@ class DapurTest extends TestCase
             'nama' => 'Siomay Ayam',
             'kategori' => 'Dimsum Kukus',
             'satuan' => 'Porsi',
-            'harga' => 15000.00,
+            'harga' => 14000.00,
             'stok' => 45,
             'stok_minimum' => 15,
             'supplier_id' => $supplier->id,
@@ -69,10 +69,10 @@ class DapurTest extends TestCase
         ]);
 
         $this->hakau = Product::create([
-            'nama' => 'Hakau Udang',
+            'nama' => 'Hakau',
             'kategori' => 'Dimsum Kukus',
             'satuan' => 'Porsi',
-            'harga' => 18000.00,
+            'harga' => 14000.00,
             'stok' => 4, // Menipis
             'stok_minimum' => 10,
             'supplier_id' => $supplier->id,
@@ -102,9 +102,9 @@ class DapurTest extends TestCase
             'kode' => 'TRX-0065',
             'waktu' => now(),
             'user_id' => $this->kasirUser->id,
-            'total' => 30000,
+            'total' => 28000,
             'dibayar' => 50000,
-            'kembalian' => 20000,
+            'kembalian' => 22000,
             'status' => 'baru',
         ]);
 
@@ -112,8 +112,8 @@ class DapurTest extends TestCase
             'order_id' => $order->id,
             'product_id' => $this->siomay->id,
             'qty' => 2,
-            'harga_satuan' => 15000,
-            'subtotal' => 30000,
+            'harga_satuan' => 14000,
+            'subtotal' => 28000,
         ]);
 
         $response = $this->actingAs($this->dapurUser)->get('/dapur/antrian');
@@ -133,9 +133,9 @@ class DapurTest extends TestCase
             'kode' => 'TRX-0066',
             'waktu' => now(),
             'user_id' => $this->kasirUser->id,
-            'total' => 18000,
+            'total' => 14000,
             'dibayar' => 20000,
-            'kembalian' => 2000,
+            'kembalian' => 6000,
             'status' => 'baru',
         ]);
 
@@ -169,7 +169,7 @@ class DapurTest extends TestCase
         $response = $this->actingAs($this->dapurUser)->get('/dapur/catat-produksi');
         $response->assertStatus(200);
         $response->assertSee('Catat Produksi');
-        $response->assertSee('Hakau Udang');
+        $response->assertSee('Hakau');
         $response->assertSee('Simpan Produksi');
     }
 
@@ -219,14 +219,14 @@ class DapurTest extends TestCase
         $response = $this->actingAs($this->dapurUser)->get('/dapur/stok');
         $response->assertStatus(200);
         $response->assertSee('Siomay Ayam');
-        $response->assertSee('Hakau Udang');
+        $response->assertSee('Hakau');
         $response->assertSee('Aman');
         $response->assertSee('Menipis');
 
         // 2. Filter hanya perlu diproduksi
         $responseFiltered = $this->actingAs($this->dapurUser)->get('/dapur/stok?hanya_perlu_produksi=1');
         $responseFiltered->assertStatus(200);
-        $responseFiltered->assertSee('Hakau Udang'); // Stok 4 < 10 (Menipis)
+        $responseFiltered->assertSee('Hakau'); // Stok 4 < 10 (Menipis)
         $responseFiltered->assertDontSee('Siomay Ayam'); // Stok 45 >= 15 (Aman)
     }
 

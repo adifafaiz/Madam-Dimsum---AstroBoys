@@ -417,7 +417,7 @@ class OwnerController extends Controller
         }
 
         $products = $query->orderBy('nama', 'asc')->get();
-        $categories = ['Semua', 'Dimsum Kukus', 'Dimsum Goreng', 'Bakpao', 'Minuman'];
+        $categories = ['Semua', 'Dimsum Kukus', 'Dimsum Goreng', 'Minuman'];
         $suppliers = Supplier::all();
 
         if ($request->wantsJson() || $request->is('api/*')) {

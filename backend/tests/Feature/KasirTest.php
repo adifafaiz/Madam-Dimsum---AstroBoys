@@ -61,7 +61,7 @@ class KasirTest extends TestCase
             'nama' => 'Siomay Ayam',
             'kategori' => 'Dimsum Kukus',
             'satuan' => 'Porsi',
-            'harga' => 15000.00,
+            'harga' => 14000.00,
             'stok' => 48,
             'stok_minimum' => 10,
             'supplier_id' => $supplier->id,
@@ -69,10 +69,10 @@ class KasirTest extends TestCase
         ]);
 
         $this->hakau = Product::create([
-            'nama' => 'Hakau Udang',
+            'nama' => 'Hakau',
             'kategori' => 'Dimsum Kukus',
             'satuan' => 'Porsi',
-            'harga' => 18000.00,
+            'harga' => 14000.00,
             'stok' => 4, // Menipis
             'stok_minimum' => 10,
             'supplier_id' => $supplier->id,
@@ -117,7 +117,7 @@ class KasirTest extends TestCase
             'items' => [
                 [
                     'product_id' => $this->siomay->id,
-                    'qty' => 2, // Total: 30000, Kembalian: 20000
+                    'qty' => 2, // Total: 28000, Kembalian: 22000
                 ],
             ],
         ];
@@ -129,9 +129,9 @@ class KasirTest extends TestCase
         // Pastikan order tersimpan dengan status 'baru' agar masuk ke dapur (BR-05)
         $this->assertDatabaseHas('orders', [
             'user_id' => $this->kasirUser->id,
-            'total' => 30000,
+            'total' => 28000,
             'dibayar' => 50000,
-            'kembalian' => 20000,
+            'kembalian' => 22000,
             'status' => 'baru',
         ]);
 
@@ -174,7 +174,7 @@ class KasirTest extends TestCase
     public function test_kasir_cannot_process_transaction_if_payment_insufficient(): void
     {
         $payload = [
-            'dibayar' => 20000, // Total: 30000, uang kurang
+            'dibayar' => 20000, // Total: 28000, uang kurang
             'items' => [
                 [
                     'product_id' => $this->siomay->id,
@@ -196,7 +196,7 @@ class KasirTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Cek Stok');
         $response->assertSee('Siomay Ayam');
-        $response->assertSee('Hakau Udang');
+        $response->assertSee('Hakau');
         $response->assertSee('Aman');
         $response->assertSee('Menipis');
     }
@@ -210,9 +210,9 @@ class KasirTest extends TestCase
             'kode' => 'TRX-0099',
             'waktu' => now(),
             'user_id' => $this->kasirUser->id,
-            'total' => 15000,
+            'total' => 14000,
             'dibayar' => 20000,
-            'kembalian' => 5000,
+            'kembalian' => 6000,
             'status' => 'selesai',
         ]);
 
@@ -220,8 +220,8 @@ class KasirTest extends TestCase
             'order_id' => $order->id,
             'product_id' => $this->siomay->id,
             'qty' => 1,
-            'harga_satuan' => 15000,
-            'subtotal' => 15000,
+            'harga_satuan' => 14000,
+            'subtotal' => 14000,
         ]);
 
         $response = $this->actingAs($this->kasirUser)->get('/kasir/riwayat');
@@ -240,9 +240,9 @@ class KasirTest extends TestCase
             'kode' => 'TRX-0100',
             'waktu' => now(),
             'user_id' => $this->kasirUser->id,
-            'total' => 15000,
+            'total' => 14000,
             'dibayar' => 20000,
-            'kembalian' => 5000,
+            'kembalian' => 6000,
             'status' => 'selesai',
         ]);
 
@@ -250,8 +250,8 @@ class KasirTest extends TestCase
             'order_id' => $order->id,
             'product_id' => $this->siomay->id,
             'qty' => 1,
-            'harga_satuan' => 15000,
-            'subtotal' => 15000,
+            'harga_satuan' => 14000,
+            'subtotal' => 14000,
         ]);
 
         // 1. Cetak struk normal (FR-14, BR-08)

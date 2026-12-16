@@ -53,7 +53,7 @@ class OwnerTest extends TestCase
         Product::create([
             'nama' => 'Siomay Ayam',
             'satuan' => 'Porsi',
-            'harga' => 15000,
+            'harga' => 14000,
             'stok' => 48,
             'stok_minimum' => 10,
             'kategori' => 'Dimsum Kukus',
@@ -67,13 +67,13 @@ class OwnerTest extends TestCase
         $response->assertDontSee('Produk &amp; Stok', false);
         $response->assertSee('Siomay Ayam');
         $response->assertSee('Tambah Produk');
-        $response->assertSee('Rp 15.000');
+        $response->assertSee('Rp 14.000');
     }
 
     public function test_owner_can_store_new_product_with_initial_stock_movement(): void
     {
         $response = $this->actingAs($this->owner)->post('/owner/produk', [
-            'nama' => 'Lumpia Kulit Tahu',
+            'nama' => 'Lumpia Kulit Tahu Udang',
             'satuan' => 'Porsi',
             'harga' => 18000,
             'stok' => 30,
@@ -83,12 +83,12 @@ class OwnerTest extends TestCase
 
         $response->assertRedirect('/owner/produk');
         $this->assertDatabaseHas('products', [
-            'nama' => 'Lumpia Kulit Tahu',
+            'nama' => 'Lumpia Kulit Tahu Udang',
             'stok' => 30,
         ]);
 
         // Verifikasi BR-01 & BR-02: Pergerakan stok awal otomatis dicatat
-        $product = Product::where('nama', 'Lumpia Kulit Tahu')->first();
+        $product = Product::where('nama', 'Lumpia Kulit Tahu Udang')->first();
         $this->assertDatabaseHas('stock_movements', [
             'product_id' => $product->id,
             'jenis' => 'stok_awal',
@@ -100,9 +100,9 @@ class OwnerTest extends TestCase
     public function test_owner_can_update_product_and_record_stock_adjustment(): void
     {
         $product = Product::create([
-            'nama' => 'Siomay Udang Edit',
+            'nama' => 'Siomay Udang',
             'satuan' => 'Porsi',
-            'harga' => 16000,
+            'harga' => 14000,
             'stok' => 20,
             'stok_minimum' => 10,
             'kategori' => 'Dimsum Kukus',
@@ -139,9 +139,9 @@ class OwnerTest extends TestCase
     public function test_owner_can_delete_product(): void
     {
         $product = Product::create([
-            'nama' => 'Pangsit Goreng Testing',
+            'nama' => 'Ekado Uji',
             'satuan' => 'Porsi',
-            'harga' => 12000,
+            'harga' => 14000,
             'stok' => 10,
             'stok_minimum' => 5,
             'kategori' => 'Dimsum Goreng',

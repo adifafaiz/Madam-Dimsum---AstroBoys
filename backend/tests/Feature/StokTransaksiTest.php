@@ -34,10 +34,10 @@ class StokTransaksiTest extends TestCase
         ]);
 
         $this->hakau = Product::create([
-            'nama' => 'Hakau Udang',
+            'nama' => 'Hakau',
             'kategori' => 'Dimsum Kukus',
             'satuan' => 'Porsi',
-            'harga' => 18000,
+            'harga' => 14000,
             'stok' => 4,
             'stok_minimum' => 10,
             'is_active' => true,
@@ -74,7 +74,7 @@ class StokTransaksiTest extends TestCase
         $this->assertSame(1, $this->hakau->fresh()->stok);
 
         $order = Order::first();
-        $this->assertEquals(54000, (float) $order->total);
+        $this->assertEquals(42000, (float) $order->total); // 3 x Hakau Rp14.000
         $this->assertDatabaseHas('order_items', ['order_id' => $order->id, 'product_id' => $this->hakau->id, 'qty' => 3]);
         $this->assertDatabaseHas('stock_movements', [
             'order_id' => $order->id, 'jenis' => 'terjual', 'qty' => -3, 'saldo_setelah' => 1,

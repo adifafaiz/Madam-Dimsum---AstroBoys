@@ -157,7 +157,6 @@
                     <select name="kategori" id="kategori" required class="field">
                         <option value="Dimsum Kukus">Dimsum Kukus</option>
                         <option value="Dimsum Goreng">Dimsum Goreng</option>
-                        <option value="Bakpao">Bakpao</option>
                         <option value="Minuman">Minuman</option>
                     </select>
                 </div>
@@ -234,7 +233,6 @@
                     <select name="kategori" id="edit_kategori" required class="field">
                         <option value="Dimsum Kukus">Dimsum Kukus</option>
                         <option value="Dimsum Goreng">Dimsum Goreng</option>
-                        <option value="Bakpao">Bakpao</option>
                         <option value="Minuman">Minuman</option>
                     </select>
                 </div>

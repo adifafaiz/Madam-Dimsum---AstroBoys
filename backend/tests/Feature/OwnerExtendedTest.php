@@ -35,9 +35,9 @@ class OwnerExtendedTest extends TestCase
         ]);
 
         $this->product = Product::create([
-            'nama' => 'Hakau Udang',
+            'nama' => 'Hakau',
             'satuan' => 'Porsi',
-            'harga' => 18000,
+            'harga' => 14000,
             'stok' => 4,
             'stok_minimum' => 10,
             'kategori' => 'Dimsum Kukus',
@@ -52,7 +52,7 @@ class OwnerExtendedTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Catat Stok Masuk');
         $response->assertSee('Stok Setelah Disimpan');
-        $response->assertSee('Hakau Udang');
+        $response->assertSee('Hakau');
     }
 
     public function test_owner_can_store_stok_masuk_and_update_inventory(): void

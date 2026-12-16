@@ -8,6 +8,7 @@ use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\MenuAsli;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,12 @@ class DatabaseSeeder extends Seeder
      * - BR-07: total = jumlah subtotal, kembalian = dibayar - total, kode TRX berurutan sesuai waktu.
      * - BR-08: harga_satuan disalin dari harga produk.
      *
-     * Stok AKHIR produk disesuaikan dengan skenario UAT (Hakau Udang 4, Bakpao Coklat 6,
-     * Dimsum Mentai 0 = Habis). Stok awal dihitung mundur = stok akhir - produksi + terjual.
+     * Produk = 12 menu asli Dimsum Bang Jek, semua Rp14.000 (App\Support\MenuAsli).
+     * Stok AKHIR disesuaikan dengan skenario UAT (Hakau 4, Siomay Nori 6, Siomay Seafood 0 = Habis).
+     * Stok awal dihitung mundur = stok akhir - produksi + terjual.
+     *
+     * Untuk database yang SUDAH berisi data UAT, jangan jalankan seeder ini (transaksi TRX-0060 dst.
+     * akan ditimpa); pakai `php artisan menu:sesuaikan-asli` untuk menyesuaikan produk.
      *
      * Kode TRX dimulai dari TRX-0060 untuk order id 1 karena KasirController membuat kode
      * berikutnya dari (id terakhir + 60). Dengan begitu transaksi baru kasir langsung
@@ -52,58 +57,68 @@ class DatabaseSeeder extends Seeder
             $pemasokB = Supplier::updateOrCreate(['nama' => 'Pemasok B'], ['kontak' => '0819-8765-4321']);
             $pemasokC = Supplier::updateOrCreate(['nama' => 'Pemasok C'], ['kontak' => '0856-1234-5678']);
 
-            // 3. Produk sesuai mockup Figma. 'stok' = stok AKHIR setelah produksi & transaksi contoh.
-            $productsData = [
-                'Siomay Ayam'    => ['kategori' => 'Dimsum Kukus',  'harga' => 15000, 'stok' => 48, 'supplier_id' => $pemasokA->id], // Aman
-                'Hakau Udang'    => ['kategori' => 'Dimsum Kukus',  'harga' => 18000, 'stok' => 4,  'supplier_id' => $pemasokA->id], // Menipis (UAT-02, UAT-05)
-                'Lumpia Udang'   => ['kategori' => 'Dimsum Goreng', 'harga' => 16000, 'stok' => 2,  'supplier_id' => $pemasokB->id], // Menipis
-                'Bakpao Coklat'  => ['kategori' => 'Bakpao',        'harga' => 12000, 'stok' => 6,  'supplier_id' => $pemasokA->id], // Menipis (UAT-07)
-                'Pangsit Goreng' => ['kategori' => 'Dimsum Goreng', 'harga' => 14000, 'stok' => 24, 'supplier_id' => $pemasokB->id], // Aman
-                'Dimsum Mozza'   => ['kategori' => 'Dimsum Kukus',  'harga' => 20000, 'stok' => 30, 'supplier_id' => $pemasokC->id], // Aman
-                'Dimsum Mentai'  => ['kategori' => 'Dimsum Kukus',  'harga' => 22000, 'stok' => 0,  'supplier_id' => $pemasokC->id], // Habis
+            // 3. Produk = menu asli, semua Rp14.000. 'stok' = stok AKHIR setelah produksi & transaksi contoh.
+            $stokAkhir = [
+                'Siomay Ayam'             => [48, $pemasokA], // Aman
+                'Siomay Kepiting'         => [30, $pemasokC], // Aman
+                'Siomay Udang'            => [24, $pemasokA], // Aman
+                'Siomay Seafood'          => [0,  $pemasokC], // Habis
+                'Hakau'                   => [4,  $pemasokA], // Menipis (UAT-02, UAT-05)
+                'Siomay Nori'             => [6,  $pemasokA], // Menipis (UAT-07)
+                'Hisit'                   => [20, $pemasokB], // Aman
+                'Lumpia Kulit Tahu Udang' => [18, $pemasokB], // Aman
+                'Lumpia Ayam'             => [22, $pemasokB], // Aman
+                'Lumpia Udang'            => [2,  $pemasokB], // Menipis
+                'Kumis Naga'              => [16, $pemasokC], // Aman
+                'Ekado'                   => [12, $pemasokC], // Aman
             ];
+            $productsData = [];
+            foreach (MenuAsli::DAFTAR as $nama => $kategori) {
+                [$stok, $pemasok] = $stokAkhir[$nama];
+                $productsData[$nama] = ['kategori' => $kategori, 'harga' => MenuAsli::HARGA, 'stok' => $stok, 'supplier_id' => $pemasok->id];
+            }
 
             // 4. Riwayat produksi dapur oleh Agus, 2 hari lalu (BR-09)
             $hariProduksi = Carbon::today()->subDays(2);
             $produksiData = [
-                ['nama' => 'Siomay Ayam',   'qty' => 20, 'sesi' => 'pagi', 'jam' => [7, 30],  'ket' => null],
-                ['nama' => 'Hakau Udang',   'qty' => 20, 'sesi' => 'sore', 'jam' => [15, 0],  'ket' => null],
-                ['nama' => 'Lumpia Udang',  'qty' => 15, 'sesi' => 'sore', 'jam' => [15, 10], 'ket' => 'Tambahan stok'],
-                ['nama' => 'Bakpao Coklat', 'qty' => 20, 'sesi' => 'sore', 'jam' => [15, 50], 'ket' => null],
+                ['nama' => 'Siomay Ayam',  'qty' => 20, 'sesi' => 'pagi', 'jam' => [7, 30],  'ket' => null],
+                ['nama' => 'Hakau',        'qty' => 20, 'sesi' => 'sore', 'jam' => [15, 0],  'ket' => null],
+                ['nama' => 'Lumpia Udang', 'qty' => 15, 'sesi' => 'sore', 'jam' => [15, 10], 'ket' => 'Tambahan stok'],
+                ['nama' => 'Siomay Nori',  'qty' => 20, 'sesi' => 'sore', 'jam' => [15, 50], 'ket' => null],
             ];
 
             // 5. Transaksi contoh, urut waktu = urut kode. Kemarin semua selesai;
-            //    hari ini status campuran agar antrian dapur terisi (UAT-04).
+            //    hari ini status campuran agar antrian dapur terisi (UAT-04). Semua menu Rp14.000.
             $kemarin = Carbon::yesterday();
             $hariIni = Carbon::today();
             $ordersData = [
                 ['kasir' => $rina, 'waktu' => $kemarin->copy()->setTime(10, 15), 'dibayar' => 100000, 'status' => 'selesai',
-                    'items' => ['Hakau Udang' => 3, 'Siomay Ayam' => 2]],                      // 84.000
+                    'items' => ['Hakau' => 3, 'Siomay Ayam' => 2]],                          // 70.000
                 ['kasir' => $dani, 'waktu' => $kemarin->copy()->setTime(11, 40), 'dibayar' => 100000, 'status' => 'selesai',
-                    'items' => ['Bakpao Coklat' => 5, 'Lumpia Udang' => 2]],                   // 92.000
+                    'items' => ['Siomay Nori' => 5, 'Lumpia Udang' => 2]],                   // 98.000
                 ['kasir' => $rina, 'waktu' => $kemarin->copy()->setTime(13, 5),  'dibayar' => 100000, 'status' => 'selesai',
-                    'items' => ['Hakau Udang' => 4, 'Pangsit Goreng' => 2]],                   // 100.000
+                    'items' => ['Hakau' => 4, 'Lumpia Ayam' => 2]],                          // 84.000
                 ['kasir' => $dani, 'waktu' => $kemarin->copy()->setTime(16, 20), 'dibayar' => 150000, 'status' => 'selesai',
-                    'items' => ['Lumpia Udang' => 6, 'Bakpao Coklat' => 3]],                   // 132.000
+                    'items' => ['Lumpia Udang' => 6, 'Siomay Nori' => 3]],                   // 126.000
                 ['kasir' => $rina, 'waktu' => $kemarin->copy()->setTime(17, 45), 'dibayar' => 150000, 'status' => 'selesai',
-                    'items' => ['Hakau Udang' => 5, 'Dimsum Mozza' => 2]],                     // 130.000
+                    'items' => ['Hakau' => 5, 'Siomay Kepiting' => 2]],                      // 98.000
                 ['kasir' => $dani, 'waktu' => $kemarin->copy()->setTime(19, 10), 'dibayar' => 200000, 'status' => 'selesai',
-                    'items' => ['Hakau Udang' => 4, 'Lumpia Udang' => 4, 'Bakpao Coklat' => 4]], // 184.000
+                    'items' => ['Hakau' => 4, 'Lumpia Udang' => 4, 'Siomay Nori' => 4]],     // 168.000
 
                 ['kasir' => $dani, 'waktu' => $hariIni->copy()->setTime(12, 15), 'dibayar' => 30000,  'status' => 'selesai',
-                    'items' => ['Siomay Ayam' => 2]],                                          // 30.000
+                    'items' => ['Siomay Ayam' => 2]],                                        // 28.000
                 ['kasir' => $rina, 'waktu' => $hariIni->copy()->setTime(13, 10), 'dibayar' => 30000,  'status' => 'selesai',
-                    'items' => ['Siomay Ayam' => 1, 'Pangsit Goreng' => 1]],                   // 29.000
+                    'items' => ['Siomay Ayam' => 1, 'Lumpia Ayam' => 1]],                    // 28.000
                 ['kasir' => $dani, 'waktu' => $hariIni->copy()->setTime(13, 50), 'dibayar' => 100000, 'status' => 'selesai',
-                    'items' => ['Siomay Ayam' => 2, 'Lumpia Udang' => 2]],                     // 62.000
+                    'items' => ['Siomay Ayam' => 2, 'Lumpia Udang' => 2]],                   // 56.000
                 ['kasir' => $rina, 'waktu' => $hariIni->copy()->setTime(14, 10), 'dibayar' => 50000,  'status' => 'baru',
-                    'items' => ['Bakpao Coklat' => 3]],                                        // 36.000
+                    'items' => ['Siomay Nori' => 3]],                                        // 42.000
                 ['kasir' => $rina, 'waktu' => $hariIni->copy()->setTime(14, 25), 'dibayar' => 50000,  'status' => 'diproses',
-                    'items' => ['Pangsit Goreng' => 2, 'Siomay Ayam' => 1]],                   // 43.000
+                    'items' => ['Lumpia Ayam' => 2, 'Siomay Ayam' => 1]],                    // 42.000
                 ['kasir' => $rina, 'waktu' => $hariIni->copy()->setTime(14, 30), 'dibayar' => 50000,  'status' => 'siap',
-                    'items' => ['Dimsum Mentai' => 2]],                                        // 44.000
+                    'items' => ['Siomay Seafood' => 2]],                                     // 28.000
                 ['kasir' => $rina, 'waktu' => $hariIni->copy()->setTime(14, 40), 'dibayar' => 50000,  'status' => 'baru',
-                    'items' => ['Siomay Ayam' => 2, 'Hakau Udang' => 1]],                      // 48.000
+                    'items' => ['Siomay Ayam' => 2, 'Hakau' => 1]],                          // 42.000
             ];
 
             // Hitung stok awal mundur: stok akhir - produksi + terjual

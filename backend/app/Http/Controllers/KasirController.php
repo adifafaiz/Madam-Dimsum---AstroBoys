@@ -49,7 +49,7 @@ class KasirController extends Controller
         $products = $query->orderBy('nama', 'asc')->get();
         // Harga yang ditampilkan & dipakai keranjang (harga promo bila ada promo berlaku)
         $products->each(fn ($p) => $p->setAttribute('harga_bayar', $p->hargaBerlaku()));
-        $categories = ['Semua', 'Dimsum Kukus', 'Dimsum Goreng', 'Bakpao'];
+        $categories = ['Semua', 'Dimsum Kukus', 'Dimsum Goreng'];
 
         // Cek jika ada flash data transaksi sukses (Frame 2 Modal)
         $transaksiSukses = session('transaksi_sukses');

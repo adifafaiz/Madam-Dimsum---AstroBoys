@@ -32,8 +32,8 @@ class LaporanDashboardTest extends TestCase
         $this->owner = User::create(['name' => 'Madam Owner', 'username' => 'owner', 'role' => 'owner', 'password' => bcrypt('password123'), 'is_active' => true]);
         $this->kasir = User::create(['name' => 'Rina Kasir', 'username' => 'rina', 'role' => 'kasir', 'password' => bcrypt('password123'), 'is_active' => true]);
 
-        $this->siomay = Product::create(['nama' => 'Siomay Ayam', 'kategori' => 'Dimsum Kukus', 'satuan' => 'Porsi', 'harga' => 15000, 'stok' => 40, 'stok_minimum' => 10, 'is_active' => true]);
-        $this->hakau = Product::create(['nama' => 'Hakau Udang', 'kategori' => 'Dimsum Kukus', 'satuan' => 'Porsi', 'harga' => 18000, 'stok' => 40, 'stok_minimum' => 10, 'is_active' => true]);
+        $this->siomay = Product::create(['nama' => 'Siomay Ayam', 'kategori' => 'Dimsum Kukus', 'satuan' => 'Porsi', 'harga' => 14000, 'stok' => 40, 'stok_minimum' => 10, 'is_active' => true]);
+        $this->hakau = Product::create(['nama' => 'Hakau', 'kategori' => 'Dimsum Kukus', 'satuan' => 'Porsi', 'harga' => 14000, 'stok' => 40, 'stok_minimum' => 10, 'is_active' => true]);
     }
 
     protected function tearDown(): void
@@ -82,13 +82,13 @@ class LaporanDashboardTest extends TestCase
 
     public function test_dashboard_dihitung_dari_transaksi(): void
     {
-        // Hari ini (26 Nov): 60.000 + 18.000; batal tidak dihitung
+        // Hari ini (26 Nov): 56.000 + 14.000; batal tidak dihitung
         $this->transaksi('2026-11-26 08:00', [[$this->siomay, 4]]);
         $this->transaksi('2026-11-26 09:00', [[$this->hakau, 1]]);
         $this->transaksi('2026-11-26 09:30', [[$this->hakau, 10]], 'batal');
-        // Kemarin: 60.000
+        // Kemarin: 56.000
         $this->transaksi('2026-11-25 12:00', [[$this->siomay, 4]]);
-        // Awal bulan: 30.000
+        // Awal bulan: 28.000
         $this->transaksi('2026-11-01 12:00', [[$this->siomay, 2]]);
         // November tahun lalu & Oktober: tidak masuk bulan ini
         $this->transaksi('2025-11-20 12:00', [[$this->siomay, 10]]);
@@ -97,10 +97,10 @@ class LaporanDashboardTest extends TestCase
         $response = $this->actingAs($this->owner)->get('/owner/dashboard');
         $response->assertOk();
 
-        $this->assertEquals(78000, $response->viewData('penjualanHariIni'));
-        $this->assertEquals(60000, $response->viewData('penjualanKemarin'));
-        $this->assertEquals(30.0, $response->viewData('persenVsKemarin'));
-        $this->assertEquals(168000, $response->viewData('pendapatanBulanIni'));
+        $this->assertEquals(70000, $response->viewData('penjualanHariIni'));
+        $this->assertEquals(56000, $response->viewData('penjualanKemarin'));
+        $this->assertEquals(25.0, $response->viewData('persenVsKemarin'));
+        $this->assertEquals(154000, $response->viewData('pendapatanBulanIni'));
         $this->assertEquals(4, $response->viewData('transaksiBulanIni'));
         $this->assertSame('Siomay Ayam', $response->viewData('produkTerlarisNama'));
         $this->assertSame(4, $response->viewData('produkTerlarisPorsi'));
@@ -108,36 +108,36 @@ class LaporanDashboardTest extends TestCase
         $chart = collect($response->viewData('chartDays'));
         $this->assertCount(7, $chart);
         $this->assertSame('2026-11-26', $chart->last()['tanggal']);
-        $this->assertEquals(78000, $chart->last()['sales']);
+        $this->assertEquals(70000, $chart->last()['sales']);
         $this->assertSame('100%', $chart->last()['height']);
-        $this->assertEquals(60000, $chart->firstWhere('tanggal', '2026-11-25')['sales']);
+        $this->assertEquals(56000, $chart->firstWhere('tanggal', '2026-11-25')['sales']);
 
-        $response->assertSee('naik 30,0%', false);
+        $response->assertSee('naik 25,0%', false);
     }
 
     public function test_laporan_bulanan_november_dari_data(): void
     {
-        $this->transaksi('2026-11-03 10:00', [[$this->siomay, 2], [$this->hakau, 1]]); // 48.000
-        $this->transaksi('2026-11-20 10:00', [[$this->siomay, 3]]);                    // 45.000
+        $this->transaksi('2026-11-03 10:00', [[$this->siomay, 2], [$this->hakau, 1]]); // 42.000
+        $this->transaksi('2026-11-20 10:00', [[$this->siomay, 3]]);                    // 42.000
         $this->transaksi('2026-11-21 10:00', [[$this->hakau, 5]], 'batal');            // diabaikan
-        $this->transaksi('2026-10-15 10:00', [[$this->hakau, 4]]);                     // Oktober 72.000
+        $this->transaksi('2026-10-15 10:00', [[$this->hakau, 4]]);                     // Oktober 56.000
 
         $response = $this->actingAs($this->owner)->get('/owner/laporan?periode=Bulanan&tanggal=2026-11-15');
         $response->assertOk();
 
-        $this->assertEquals(93000, $response->viewData('totalPenjualan'));
+        $this->assertEquals(84000, $response->viewData('totalPenjualan'));
         $this->assertEquals(2, $response->viewData('jumlahTransaksi'));
-        $this->assertEquals(46500, $response->viewData('rataRataTransaksi'));
+        $this->assertEquals(42000, $response->viewData('rataRataTransaksi'));
         $this->assertCount(30, $response->viewData('trendPoints'));
 
         $terlaris = $response->viewData('produkTerlaris');
         $this->assertSame('Siomay Ayam', $terlaris[0]['nama']);
         $this->assertSame(5, $terlaris[0]['porsi']);
-        $this->assertSame('Hakau Udang', $terlaris[1]['nama']);
+        $this->assertSame('Hakau', $terlaris[1]['nama']);
 
         $banding = $response->viewData('perbandingan');
-        $this->assertEquals(72000, $banding['bulan_lalu']);
-        $this->assertSame('+29,2%', $banding['persentase']);
+        $this->assertEquals(56000, $banding['bulan_lalu']);
+        $this->assertSame('+50,0%', $banding['persentase']);
 
         $response->assertSee('November 2026');
     }
@@ -154,7 +154,7 @@ class LaporanDashboardTest extends TestCase
 
         $csv = $response->streamedContent();
         $this->assertStringContainsString('November 2026', $csv);
-        $this->assertStringContainsString('"Total Penjualan (Rp)",93000', $csv);
+        $this->assertStringContainsString('"Total Penjualan (Rp)",84000', $csv);
         $this->assertStringContainsString('"Jumlah Transaksi",2', $csv);
         $this->assertStringContainsString('Produk Terlaris', $csv);
         $this->assertStringContainsString('1,"Siomay Ayam",5', $csv);
@@ -171,7 +171,7 @@ class LaporanDashboardTest extends TestCase
         $this->transaksi('2026-11-26 06:00', [[$this->siomay, 2]]);
 
         $response = $this->actingAs($this->owner)->get('/owner/dashboard');
-        $this->assertEquals(30000, $response->viewData('penjualanHariIni'));
+        $this->assertEquals(28000, $response->viewData('penjualanHariIni'));
         $this->assertEquals(0, $response->viewData('penjualanKemarin'));
     }
 

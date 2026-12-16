@@ -239,15 +239,12 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         @env('local')
-        // Isian contoh UAT-01 hanya di lingkungan lokal (Siomay Ayam x2, Hakau Udang x1, Bakpao Coklat x3, bayar 100000).
+        // Isian contoh UAT-01 hanya di lingkungan lokal (Siomay Ayam x2, Hakau x1, Siomay Nori x3, bayar 100000 -> total 84000).
         const productsData = @json($products);
-        const siomay = productsData.find(p => p.nama.includes('Siomay'));
-        const hakau = productsData.find(p => p.nama.includes('Hakau'));
-        const bakpao = productsData.find(p => p.nama.includes('Bakpao'));
-
-        if (siomay) cart.push({ id: siomay.id, nama: siomay.nama, harga: Number(siomay.harga_bayar), hargaAsli: siomay.promo_berlaku ? Number(siomay.harga) : null, qty: 2, maxStok: siomay.stok });
-        if (hakau) cart.push({ id: hakau.id, nama: hakau.nama, harga: Number(hakau.harga_bayar), hargaAsli: hakau.promo_berlaku ? Number(hakau.harga) : null, qty: 1, maxStok: hakau.stok });
-        if (bakpao) cart.push({ id: bakpao.id, nama: bakpao.nama, harga: Number(bakpao.harga_bayar), hargaAsli: bakpao.promo_berlaku ? Number(bakpao.harga) : null, qty: 3, maxStok: bakpao.stok });
+        [['Siomay Ayam', 2], ['Hakau', 1], ['Siomay Nori', 3]].forEach(([nama, qty]) => {
+            const p = productsData.find(x => x.nama === nama);
+            if (p) cart.push({ id: p.id, nama: p.nama, harga: Number(p.harga_bayar), hargaAsli: p.promo_berlaku ? Number(p.harga) : null, qty, maxStok: p.stok });
+        });
 
         document.getElementById('dibayarInput').value = 100000;
         @endenv

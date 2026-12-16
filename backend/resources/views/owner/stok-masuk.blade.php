@@ -37,7 +37,7 @@
                         <span class="text-[13px] text-brand-secondary">Jumlah yang diterima</span>
                     </div>
                     <div id="itemsContainer" class="space-y-3">
-                        @foreach([['Hakau Udang', 20], ['Bakpao Coklat', 24]] as $i => [$default, $qtyDefault])
+                        @foreach([['Hakau', 20], ['Siomay Nori', 24]] as $i => [$default, $qtyDefault]) {{-- isian awal = skenario UAT-07 --}}
                             <div class="item-row flex items-center gap-3">
                                 <select name="items[{{ $i }}][product_id]" onchange="updateLivePreview()" class="product-select field flex-1 min-w-0" aria-label="Produk">
                                     @foreach($products as $prod)

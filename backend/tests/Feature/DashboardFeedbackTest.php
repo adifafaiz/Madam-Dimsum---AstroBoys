@@ -66,9 +66,9 @@ class DashboardFeedbackTest extends TestCase
     public function test_rekomendasi_promo_berisi_menu_kurang_laku(): void
     {
         $laris = $this->produk('Siomay Ayam');
-        $sepi = $this->produk('Lumpia Kulit Tahu');
-        $kosong = $this->produk('Ceker Ayam');
-        $sudahPromo = $this->produk('Pangsit Goreng');
+        $sepi = $this->produk('Lumpia Kulit Tahu Udang');
+        $kosong = $this->produk('Ekado');
+        $sudahPromo = $this->produk('Kumis Naga');
 
         $this->jual($laris, 40, Carbon::now()->subDays(3));
         $this->jual($sepi, 2, Carbon::now()->subDays(2));
@@ -82,9 +82,9 @@ class DashboardFeedbackTest extends TestCase
             ->assertOk()->json('data.rekomendasi_promo');
 
         $nama = array_column($data, 'nama');
-        $this->assertSame(['Ceker Ayam', 'Lumpia Kulit Tahu'], $nama);
+        $this->assertSame(['Ekado', 'Lumpia Kulit Tahu Udang'], $nama);
         $this->assertNotContains('Siomay Ayam', $nama);
-        $this->assertNotContains('Pangsit Goreng', $nama);
+        $this->assertNotContains('Kumis Naga', $nama);
 
         $this->actingAs($this->owner)->get('/owner/dashboard')
             ->assertOk()->assertSee('Rekomendasi Promo')->assertSee('owner/promo?produk=' . $kosong->id, false);

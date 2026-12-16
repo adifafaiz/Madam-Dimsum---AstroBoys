@@ -37,7 +37,7 @@ class PemasokTest extends TestCase
         $this->actingAs($this->owner)->get('/owner/pemasok')
             ->assertOk()
             ->assertSee('Stok aman semua')
-            ->assertDontSee('Hakau Udang')
+            ->assertDontSee('Hakau')
             ->assertDontSee('24 Nov')
             ->assertDontSee('6281234567890')
             ->assertSee('Belum ada produk')
@@ -48,7 +48,7 @@ class PemasokTest extends TestCase
     {
         $a = Supplier::create(['nama' => 'Pemasok A', 'kontak' => '0812-3456-7890']);
         $b = Supplier::create(['nama' => 'Pemasok B', 'kontak' => null]);
-        $this->produk('Hakau Udang', 4, 10, $a);
+        $this->produk('Hakau', 4, 10, $a);
         $this->produk('Siomay Ayam', 50, 10, $a);   // aman, tidak masuk
         $this->produk('Lumpia Udang', 0, 8, $b);
         $this->produk('Mantau', 1, 5);              // tanpa pemasok
@@ -62,7 +62,7 @@ class PemasokTest extends TestCase
         $html = $response->getContent();
         // WA ke nomor pemasok A (0812 -> 62812) dengan isi pesanan Hakau 20 porsi
         $this->assertStringContainsString('https://wa.me/6281234567890?text=', $html);
-        $this->assertStringContainsString(rawurlencode('- Hakau Udang: 20 porsi'), $html);
+        $this->assertStringContainsString(rawurlencode('- Hakau: 20 porsi'), $html);
         $this->assertStringNotContainsString('Siomay Ayam: 20', $html);
         // Pemasok B tanpa kontak: tidak ada tombol WA, ada petunjuk
         $response->assertSee('Tambahkan nomor kontak Pemasok B');
@@ -73,7 +73,7 @@ class PemasokTest extends TestCase
     public function test_kiriman_terakhir_dari_stok_masuk(): void
     {
         $a = Supplier::create(['nama' => 'Pemasok A', 'kontak' => '0812-3456-7890']);
-        $p = $this->produk('Bakpao Coklat', 30, 10, $a);
+        $p = $this->produk('Siomay Nori', 30, 10, $a);
         StockMovement::create(['product_id' => $p->id, 'user_id' => $this->owner->id, 'supplier_id' => $a->id, 'tanggal' => '2026-11-20', 'jenis' => 'masuk', 'qty' => 24, 'saldo_setelah' => 30]);
 
         $this->actingAs($this->owner)->get('/owner/pemasok')->assertSee('20 Nov 2026');
@@ -112,7 +112,7 @@ class PemasokTest extends TestCase
     public function test_pemasok_yang_dipakai_tidak_bisa_dihapus(): void
     {
         $a = Supplier::create(['nama' => 'Pemasok A', 'kontak' => null]);
-        $this->produk('Hakau Udang', 4, 10, $a);
+        $this->produk('Hakau', 4, 10, $a);
 
         $this->actingAs($this->owner)->post("/owner/pemasok/{$a->id}/hapus")->assertSessionHasErrors('pemasok');
         $this->assertNotNull(Supplier::find($a->id));
