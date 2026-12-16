@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ActivityLog;
 use App\Models\Backup;
+use App\Models\LaporanBahan;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
@@ -97,6 +98,35 @@ class BackupTest extends TestCase
 
         // BR-11
         $this->assertTrue(ActivityLog::where('aksi', 'pulihkan_cadangan')->where('user_id', $this->owner->id)->exists());
+    }
+
+    public function test_cadangan_dan_pemulihan_menyertakan_laporan_bahan(): void
+    {
+        // Feedback UAT #7: laporan_bahan punya FK ke users, jadi wajib ikut dicadangkan & dipulihkan.
+        LaporanBahan::create(['user_id' => $this->owner->id, 'nama_bahan' => 'Tepung', 'urgensi' => 'tinggi', 'status' => 'baru']);
+        $backup = app(BackupService::class)->buat('manual');
+        $this->assertCount(1, json_decode(Storage::disk('local')->get($backup->file_path), true)['tabel']['laporan_bahan']);
+
+        LaporanBahan::create(['user_id' => $this->owner->id, 'nama_bahan' => 'Udang', 'urgensi' => 'rendah', 'status' => 'baru']);
+
+        $this->actingAs($this->owner)->post("/owner/pencadangan/{$backup->id}/pulihkan", ['konfirmasi' => 'PULIHKAN'])
+            ->assertRedirect('/owner/pencadangan')
+            ->assertSessionHas('success');
+
+        $this->assertSame(['Tepung'], LaporanBahan::pluck('nama_bahan')->all());
+    }
+
+    public function test_cadangan_lama_tanpa_laporan_bahan_tetap_bisa_dipulihkan(): void
+    {
+        $backup = app(BackupService::class)->buat('manual');
+        $isi = json_decode(Storage::disk('local')->get($backup->file_path), true);
+        unset($isi['tabel']['laporan_bahan']);
+        Storage::disk('local')->put($backup->file_path, json_encode($isi));
+        LaporanBahan::create(['user_id' => $this->owner->id, 'nama_bahan' => 'Tepung', 'urgensi' => 'tinggi', 'status' => 'baru']);
+
+        $this->actingAs($this->owner)->post("/owner/pencadangan/{$backup->id}/pulihkan", ['konfirmasi' => 'PULIHKAN'])
+            ->assertSessionHas('success');
+        $this->assertSame(0, LaporanBahan::count());
     }
 
     public function test_pulihkan_tanpa_konfirmasi_ditolak(): void

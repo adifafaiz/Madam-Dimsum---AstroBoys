@@ -37,11 +37,13 @@ class BackupService
         'order_items',
         'stock_movements',
         'activity_logs',
+        'laporan_bahan', // feedback UAT #7; FK ke users, jadi dihapus sebelum users dan diisi setelahnya
     ];
 
     /** Tabel yang ditambahkan setelah versi awal: boleh tidak ada di file cadangan lama (dianggap kosong). */
     public const TABEL_OPSIONAL = [
         'promos',
+        'laporan_bahan',
     ];
 
     public const FREKUENSI = ['Harian', 'Mingguan', 'Bulanan'];
