@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PembatalanDitolakException;
 use App\Models\ActivityLog;
 use App\Models\Backup;
 use App\Models\Order;
@@ -11,6 +12,7 @@ use App\Models\Promo;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Services\BackupService;
+use App\Services\PembatalanService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -1008,7 +1010,7 @@ class OwnerController extends Controller
     {
         $this->checkOwnerAccess();
 
-        $query = Order::with(['user', 'items.product'])->orderBy('waktu', 'desc');
+        $query = Order::with(['user', 'items.product', 'pembatal'])->orderBy('waktu', 'desc');
 
         // Filter tanggal
         if ($request->filled('tanggal')) {
@@ -1056,55 +1058,20 @@ class OwnerController extends Controller
             'alasan_batal.required' => 'Alasan pembatalan wajib diisi (BR-06).',
         ]);
 
-        if ($order->status === 'batal') {
-            return back()->withErrors(['error' => 'Transaksi ini sudah dibatalkan sebelumnya.']);
-        }
-
-        DB::beginTransaction();
+        // Owner boleh membatalkan transaksi berstatus apa pun selain batal (BR-06)
         try {
-            // Ubah status order
-            $order->status = 'batal';
-            $order->alasan_batal = $validated['alasan_batal'];
-            $order->save();
-
-            // Kembalikan stok lewat pergerakan penyesuaian (BR-06 & BR-02)
-            foreach ($order->items as $item) {
-                $product = $item->product;
-                if ($product) {
-                    $newStok = $product->stok + $item->qty;
-                    $product->stok = $newStok;
-                    $product->save();
-
-                    StockMovement::create([
-                        'product_id' => $product->id,
-                        'user_id' => Auth::id(),
-                        'order_id' => $order->id,
-                        'tanggal' => Carbon::now(),
-                        'jenis' => 'penyesuaian',
-                        'qty' => $item->qty, // positif mengembalikan stok
-                        'saldo_setelah' => $newStok,
-                        'keterangan' => "Pengembalian stok dari pembatalan {$order->kode}: {$validated['alasan_batal']}",
-                    ]);
-                }
-            }
-
-            // Catat activity log
-            ActivityLog::create([
-                'user_id' => Auth::id(),
-                'aksi' => 'batal_transaksi',
-                'tabel' => 'orders',
-                'data_lama' => ['kode' => $order->kode, 'status' => 'selesai'],
-                'data_baru' => ['kode' => $order->kode, 'status' => 'batal', 'alasan' => $validated['alasan_batal']],
-                'waktu' => Carbon::now(),
-            ]);
-
-            DB::commit();
-
-            return redirect()->route('owner.riwayat-transaksi')->with('success', "Transaksi {$order->kode} berhasil dibatalkan dan stok dikembalikan.");
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->withErrors(['error' => 'Gagal membatalkan transaksi: ' . $e->getMessage()]);
+            app(PembatalanService::class)->batalkan(
+                $order, Auth::user(), $validated['alasan_batal'], ['baru', 'diproses', 'siap', 'selesai']
+            );
+        } catch (PembatalanDitolakException $e) {
+            return back()->withErrors(['error' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+            return back()->withErrors(['error' => 'Gagal membatalkan transaksi. Silakan coba lagi.']);
         }
+
+        return redirect()->route('owner.riwayat-transaksi', ['selected' => $order->kode])
+            ->with('success', "Transaksi {$order->kode} berhasil dibatalkan dan stok dikembalikan.");
     }
 
     /**

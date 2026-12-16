@@ -123,6 +123,11 @@
                         <div class="mt-3 px-4 py-3 rounded bg-brand-lightBg border border-brand-border">
                             <p class="text-[13px] font-semibold text-brand-secondary uppercase tracking-wide">Alasan batal</p>
                             <p class="mt-0.5">{{ $selectedOrder->alasan_batal }}</p>
+                            @if($selectedOrder->pembatal || $selectedOrder->dibatalkan_pada)
+                                <p class="mt-1.5 text-[13px] text-brand-secondary">
+                                    Dibatalkan{{ $selectedOrder->pembatal ? ' oleh ' . $selectedOrder->pembatal->name . ' (' . ucfirst($selectedOrder->pembatal->role) . ')' : '' }}{{ $selectedOrder->dibatalkan_pada ? ', ' . $selectedOrder->dibatalkan_pada->format('d M Y H:i') : '' }}
+                                </p>
+                            @endif
                         </div>
                     @else
                         <button type="button" onclick="openModalBatalTransaksi('{{ $selectedOrder->id }}', '{{ $selectedOrder->kode }}')" class="btn btn-danger btn-lg w-full !mt-4">

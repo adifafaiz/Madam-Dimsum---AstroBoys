@@ -18,10 +18,13 @@ class Order extends Model
         'kembalian',
         'status',
         'alasan_batal',
+        'dibatalkan_oleh',
+        'dibatalkan_pada',
     ];
 
     protected $casts = [
         'waktu' => 'datetime',
+        'dibatalkan_pada' => 'datetime',
         'total' => 'decimal:2',
         'dibayar' => 'decimal:2',
         'kembalian' => 'decimal:2',
@@ -30,6 +33,12 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** User (kasir/owner) yang membatalkan transaksi. */
+    public function pembatal()
+    {
+        return $this->belongsTo(User::class, 'dibatalkan_oleh');
     }
 
     public function items()

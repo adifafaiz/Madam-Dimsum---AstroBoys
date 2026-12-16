@@ -130,6 +130,18 @@
                         <span class="text-brand-ink">Rp {{ number_format($selectedOrder->kembalian, 0, ',', '.') }}</span>
                     </div>
 
+                    @if($selectedOrder->status === 'batal')
+                        <div class="mt-3 px-4 py-3 rounded bg-brand-lightBg border border-brand-border">
+                            <p class="text-[13px] font-semibold text-brand-secondary uppercase tracking-wide">Alasan batal</p>
+                            <p class="mt-0.5">{{ $selectedOrder->alasan_batal }}</p>
+                            @if($selectedOrder->pembatal || $selectedOrder->dibatalkan_pada)
+                                <p class="mt-1.5 text-[13px] text-brand-secondary">
+                                    Dibatalkan{{ $selectedOrder->pembatal ? ' oleh ' . $selectedOrder->pembatal->name . ' (' . ucfirst($selectedOrder->pembatal->role) . ')' : '' }}{{ $selectedOrder->dibatalkan_pada ? ', ' . $selectedOrder->dibatalkan_pada->format('d M Y H:i') : '' }}
+                                </p>
+                            @endif
+                        </div>
+                    @endif
+
                     <a
                         href="{{ route('kasir.struk', ['order' => $selectedOrder->id, 'ulang' => 1]) }}"
                         target="_blank"
@@ -138,6 +150,14 @@
                         <i data-lucide="printer" class="!w-4 !h-4"></i>
                         <span>Cetak Ulang Struk</span>
                     </a>
+
+                    @if($selectedOrder->status === 'baru')
+                        <button type="button" onclick="bukaModalBatal()" class="mt-2 h-12 w-full rounded bg-[#FCF1EF] hover:bg-[#F7E0DC] text-[#B0261D] text-base font-semibold flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="ban" class="!w-4 !h-4"></i>
+                            <span>Batalkan Pesanan</span>
+                        </button>
+                        <p class="text-[13px] text-brand-secondary text-center">Bisa dibatalkan selama dapur belum mulai memasak.</p>
+                    @endif
                 </div>
             </div>
         @else
@@ -150,4 +170,46 @@
     </aside>
 
 </div>
+
+@if(isset($selectedOrder) && $selectedOrder && $selectedOrder->status === 'baru')
+<!-- ==================== MODAL BATALKAN PESANAN ==================== -->
+<div id="modalBatal" class="modal {{ $errors->has('alasan_batal') ? '' : 'hidden' }}" role="dialog" aria-modal="true" aria-labelledby="judulBatal">
+    <div class="modal-panel max-w-md">
+        <div class="modal-kepala">
+            <h3 id="judulBatal" class="kartu-judul">Batalkan Pesanan</h3>
+            <button type="button" onclick="tutupModalBatal()" class="btn btn-ghost btn-sm" aria-label="Tutup"><i data-lucide="x"></i></button>
+        </div>
+
+        <form method="POST" action="{{ route('kasir.transaksi.batal', $selectedOrder) }}">
+            @csrf
+            <div class="modal-isi space-y-4">
+                <div class="flex items-start gap-3 px-4 py-3 rounded bg-[#FBEBDC] text-[#8F4A14]">
+                    <i data-lucide="undo-2" class="mt-0.5"></i>
+                    <p>Membatalkan pesanan <b>{{ $selectedOrder->kode }}</b> akan mengembalikan stok semua produk di dalamnya. Kembalikan uang pelanggan sebesar <b>Rp {{ number_format($selectedOrder->total, 0, ',', '.') }}</b>.</p>
+                </div>
+                <div>
+                    <label for="alasan_batal" class="label">Alasan pembatalan <span class="text-brand-red">*</span></label>
+                    <textarea name="alasan_batal" id="alasan_batal" rows="3" required maxlength="255" placeholder="misal: Salah input pesanan / pelanggan membatalkan pembelian" class="field">{{ old('alasan_batal') }}</textarea>
+                </div>
+            </div>
+            <div class="modal-kaki">
+                <button type="button" onclick="tutupModalBatal()" class="btn btn-secondary">Kembali</button>
+                <button type="submit" class="btn btn-primary" data-loading-text="Membatalkan…"><i data-lucide="ban" class="!w-4 !h-4"></i> Konfirmasi Pembatalan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@push('scripts')
+<script>
+    function bukaModalBatal() {
+        document.getElementById('modalBatal').classList.remove('hidden');
+        document.getElementById('alasan_batal').focus();
+    }
+    function tutupModalBatal() { document.getElementById('modalBatal').classList.add('hidden'); }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') tutupModalBatal(); });
+    document.getElementById('modalBatal').addEventListener('click', e => { if (e.target.id === 'modalBatal') tutupModalBatal(); });
+</script>
+@endpush
+@endif
 @endsection

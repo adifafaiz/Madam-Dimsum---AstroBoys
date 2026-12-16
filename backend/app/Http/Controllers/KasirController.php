@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\PembatalanDitolakException;
 use App\Exceptions\StokTidakCukupException;
 use App\Models\ActivityLog;
 use App\Models\Order;
@@ -9,6 +10,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Promo;
 use App\Models\StockMovement;
+use App\Services\PembatalanService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -282,7 +284,7 @@ class KasirController extends Controller
         $this->checkKasirAccess();
 
         // Hanya transaksi kasir yang sedang login
-        $query = Order::with(['items.product', 'user'])
+        $query = Order::with(['items.product', 'user', 'pembatal'])
             ->where('user_id', Auth::id())
             ->orderBy('waktu', 'desc');
 
@@ -315,6 +317,39 @@ class KasirController extends Controller
         }
 
         return view('kasir.riwayat', compact('orders', 'selectedOrder'));
+    }
+
+    /**
+     * Feedback UAT #5: Kasir membatalkan transaksi MILIKNYA selama status masih 'baru'
+     * (belum diproses dapur). Alasan wajib; stok dikembalikan lewat penyesuaian (BR-06).
+     */
+    public function batalkanTransaksi(Request $request, Order $order)
+    {
+        $this->checkKasirAccess();
+
+        if ($order->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'alasan_batal' => 'required|string|max:255',
+        ], [
+            'alasan_batal.required' => 'Alasan pembatalan wajib diisi.',
+            'alasan_batal.max' => 'Alasan pembatalan maksimal 255 karakter.',
+        ]);
+
+        try {
+            app(PembatalanService::class)->batalkan($order, Auth::user(), trim($validated['alasan_batal']), ['baru']);
+        } catch (PembatalanDitolakException $e) {
+            return redirect()->route('kasir.riwayat', ['selected' => $order->kode])->withErrors(['alasan_batal' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            report($e);
+            return redirect()->route('kasir.riwayat', ['selected' => $order->kode])
+                ->withErrors(['error' => 'Gagal membatalkan pesanan. Silakan coba lagi.']);
+        }
+
+        return redirect()->route('kasir.riwayat', ['selected' => $order->kode])
+            ->with('success', "Pesanan {$order->kode} dibatalkan dan stok sudah dikembalikan.");
     }
 
     /**

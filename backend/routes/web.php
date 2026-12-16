@@ -93,6 +93,9 @@ Route::middleware(['auth', 'role:kasir'])->prefix('kasir')->group(function () {
     // Frame 4: Riwayat Transaksi Saya
     Route::get('/riwayat', [KasirController::class, 'riwayat'])->name('kasir.riwayat');
 
+    // Feedback UAT #5: kasir membatalkan pesanan miliknya selama belum diproses dapur
+    Route::post('/transaksi/{order}/batal', [KasirController::class, 'batalkanTransaksi'])->name('kasir.transaksi.batal');
+
     // Cetak & Cetak Ulang Struk
     Route::get('/struk/{order}', [KasirController::class, 'cetakStruk'])->name('kasir.struk');
 });

@@ -75,8 +75,30 @@ class DapurController extends Controller
         $statusLama = $order->status;
         $statusBaru = $validated['status'];
 
-        $order->status = $statusBaru;
-        $order->save();
+        // BR-06: status hanya maju satu langkah baru -> diproses -> siap -> selesai.
+        // Pesanan batal / selesai tidak bisa diubah lagi.
+        $urutan = ['baru' => 'diproses', 'diproses' => 'siap', 'siap' => 'selesai'];
+        $tolak = function (string $msg) use ($request) {
+            if ($request->wantsJson() || $request->is('api/*')) {
+                return response()->json(['success' => false, 'message' => $msg, 'data' => null], 422);
+            }
+            return redirect()->route('dapur.antrian')->withErrors(['status' => $msg]);
+        };
+
+        if ($statusLama === 'batal') {
+            return $tolak("Pesanan {$order->kode} sudah dibatalkan kasir.");
+        }
+        if (($urutan[$statusLama] ?? null) !== $statusBaru) {
+            return $tolak("Status pesanan {$order->kode} tidak bisa diubah dari " . ucfirst($statusLama) . ' ke ' . ucfirst($statusBaru) . '.');
+        }
+
+        // Update bersyarat: bila kasir membatalkan di saat yang sama, hanya satu yang berhasil.
+        $berubah = Order::whereKey($order->id)->where('status', $statusLama)
+            ->update(['status' => $statusBaru, 'updated_at' => Carbon::now()]);
+        if ($berubah !== 1) {
+            return $tolak("Status pesanan {$order->kode} baru saja berubah. Muat ulang halaman.");
+        }
+        $order->refresh();
 
         ActivityLog::create([
             'user_id' => Auth::id(),
