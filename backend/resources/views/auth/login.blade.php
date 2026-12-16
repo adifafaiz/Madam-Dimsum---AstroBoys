@@ -249,7 +249,7 @@
         </section>
     </div>
 
-    <footer class="footer-mini teks-redup">&copy; 2026 Dimsum Bang Jek &middot; Tim AstroBoys &middot; Foto: ilustrasi</footer>
+    <footer class="footer-mini teks-redup">&copy; 2026 Dimsum Bang Jek &middot; Tim AstroBoys</footer>
 </main>
 
 <script>

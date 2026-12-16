@@ -44,7 +44,7 @@ class AuthTest extends TestCase
         $response = $this->get('/login');
         $response->assertStatus(200);
         $response->assertSee('Tim AstroBoys', false);
-        $response->assertSee('Foto: ilustrasi', false);
+        $response->assertDontSee('Foto: ilustrasi', false);
         $response->assertDontSee('Gulir untuk lihat menu');
         $response->assertDontSee('ScrollTrigger');
         $response->assertDontSee('Anatomi Siomay');
