@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\StokTidakCukupException;
 use App\Models\ActivityLog;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -77,31 +78,38 @@ class KasirController extends Controller
             'dibayar.required' => 'Jumlah uang diterima wajib diisi.',
         ]);
 
+        // Gabungkan item dengan produk yang sama: stok dicek terhadap TOTAL kuantitas per produk,
+        // bukan per baris, supaya produk yang dikirim dua kali tidak lolos cek stok.
+        $qtyPerProduk = [];
+        foreach ($validated['items'] as $itemData) {
+            $id = (int) $itemData['product_id'];
+            $qtyPerProduk[$id] = ($qtyPerProduk[$id] ?? 0) + (int) $itemData['qty'];
+        }
+        ksort($qtyPerProduk); // kunci baris selalu berurutan id agar tidak saling menunggu (deadlock)
+
         DB::beginTransaction();
         try {
             $totalHarga = 0;
             $orderItemsData = [];
-            $stockMovementsData = [];
 
-            // 1. Validasi ketersediaan stok untuk semua item (BR-07)
-            foreach ($validated['items'] as $itemData) {
-                $product = Product::lockForUpdate()->find($itemData['product_id']);
+            // 1. Kunci baris produk & validasi ketersediaan stok untuk semua item (BR-01)
+            foreach ($qtyPerProduk as $productId => $qty) {
+                $product = Product::lockForUpdate()->find($productId);
 
-                if ($product->stok < $itemData['qty']) {
+                if (! $product || ! $product->is_active || $product->stok < $qty) {
                     DB::rollBack();
-                    $msg = "Stok untuk '{$product->nama}' tidak mencukupi (Tersedia: {$product->stok}, Diminta: {$itemData['qty']}).";
-                    if ($request->wantsJson() || $request->is('api/*')) {
-                        return response()->json(['success' => false, 'message' => $msg], 422);
-                    }
-                    return back()->withInput()->withErrors(['items' => $msg]);
+                    $msg = $product && $product->is_active
+                        ? "Stok untuk '{$product->nama}' tidak mencukupi (Tersedia: {$product->stok}, Diminta: {$qty})."
+                        : 'Ada produk di keranjang yang sudah tidak dijual.';
+                    return $this->gagalTransaksi($request, 'items', $msg);
                 }
 
-                $subtotal = $product->harga * $itemData['qty'];
+                $subtotal = $product->harga * $qty;
                 $totalHarga += $subtotal;
 
                 $orderItemsData[] = [
                     'product' => $product,
-                    'qty' => $itemData['qty'],
+                    'qty' => $qty,
                     'harga_satuan' => $product->harga,
                     'subtotal' => $subtotal,
                 ];
@@ -112,11 +120,7 @@ class KasirController extends Controller
             if ($dibayar < $totalHarga) {
                 DB::rollBack();
                 $kurang = number_format($totalHarga - $dibayar, 0, ',', '.');
-                $msg = "Uang yang diterima kurang Rp {$kurang}.";
-                if ($request->wantsJson() || $request->is('api/*')) {
-                    return response()->json(['success' => false, 'message' => $msg], 422);
-                }
-                return back()->withInput()->withErrors(['dibayar' => $msg]);
+                return $this->gagalTransaksi($request, 'dibayar', "Uang yang diterima kurang Rp {$kurang}.");
             }
 
             $kembalian = $dibayar - $totalHarga;
@@ -149,10 +153,15 @@ class KasirController extends Controller
                     'subtotal' => $oi['subtotal'],
                 ]);
 
-                // Kurangi stok
-                $newStok = $product->stok - $oi['qty'];
-                $product->stok = $newStok;
-                $product->save();
+                // Kurangi stok secara atomik: hanya berhasil bila stok masih cukup, sehingga
+                // dua transaksi bersamaan tidak bisa membuat stok minus (BR-01).
+                $berubah = Product::whereKey($product->id)
+                    ->where('stok', '>=', $oi['qty'])
+                    ->decrement('stok', $oi['qty']);
+                if ($berubah !== 1) {
+                    throw new StokTidakCukupException("Stok untuk '{$product->nama}' sudah berubah dan tidak mencukupi. Silakan periksa keranjang lagi.");
+                }
+                $newStok = (int) Product::whereKey($product->id)->value('stok');
 
                 // Catat ke stock_movements
                 StockMovement::create([
@@ -202,16 +211,23 @@ class KasirController extends Controller
             }
 
             return redirect()->route('kasir.transaksi')->with('transaksi_sukses', $transaksiSuksesData);
-        } catch (\Exception $e) {
+        } catch (StokTidakCukupException $e) {
             DB::rollBack();
-            if ($request->wantsJson() || $request->is('api/*')) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Gagal memproses transaksi: ' . $e->getMessage(),
-                ], 500);
-            }
-            return back()->withInput()->withErrors(['error' => 'Gagal memproses transaksi: ' . $e->getMessage()]);
+            return $this->gagalTransaksi($request, 'items', $e->getMessage());
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e); // detail error hanya di log server, tidak dikirim ke klien
+            return $this->gagalTransaksi($request, 'error', 'Gagal memproses transaksi. Silakan coba lagi.', 500);
         }
+    }
+
+    /** Respons gagal simpan transaksi (JSON untuk API, kembali ke form untuk web). */
+    private function gagalTransaksi(Request $request, string $field, string $msg, int $status = 422)
+    {
+        if ($request->wantsJson() || $request->is('api/*')) {
+            return response()->json(['success' => false, 'message' => $msg, 'data' => null], $status);
+        }
+        return back()->withInput()->withErrors([$field => $msg]);
     }
 
     /**
