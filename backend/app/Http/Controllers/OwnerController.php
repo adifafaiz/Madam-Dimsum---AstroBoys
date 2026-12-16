@@ -7,6 +7,7 @@ use App\Models\Backup;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Promo;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Services\BackupService;
@@ -80,6 +81,8 @@ class OwnerController extends Controller
 
         $transaksiTerbaru = Order::with('user')->orderBy('waktu', 'desc')->take(5)->get();
 
+        $rekomendasiPromo = $this->rekomendasiPromo();
+
         if ($request->wantsJson() || $request->is('api/*')) {
             return response()->json([
                 'success' => true,
@@ -97,6 +100,7 @@ class OwnerController extends Controller
                     'chart_7_hari' => $chartDays,
                     'restock_list' => $produkRestockList,
                     'transaksi_terbaru' => $transaksiTerbaru,
+                    'rekomendasi_promo' => $rekomendasiPromo,
                 ]
             ]);
         }
@@ -112,8 +116,56 @@ class OwnerController extends Controller
             'produkTerlarisPorsi',
             'chartDays',
             'produkRestockList',
-            'transaksiTerbaru'
+            'transaksiTerbaru',
+            'rekomendasiPromo'
         ));
+    }
+
+    /**
+     * Feedback UAT #1: menu yang kurang laku dalam 30 hari terakhir sebagai kandidat promo.
+     * Kandidat = produk aktif (sudah dijual >= 7 hari) yang porsi terjualnya di bawah 50% rata-rata
+     * porsi per produk, belum punya promo aktif/terjadwal. Maksimal 5, paling sepi di atas.
+     */
+    private function rekomendasiPromo(int $hari = 30, int $limit = 5)
+    {
+        $mulai = Carbon::today()->subDays($hari - 1)->startOfDay();
+        $selesai = Carbon::today()->endOfDay();
+
+        $terjual = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.status', '!=', 'batal')
+            ->whereBetween('orders.waktu', [$mulai, $selesai])
+            ->groupBy('order_items.product_id')
+            ->selectRaw('order_items.product_id, SUM(order_items.qty) as porsi')
+            ->pluck('porsi', 'order_items.product_id');
+
+        $produk = Product::where('is_active', true)->get(['id', 'nama', 'harga', 'created_at']);
+        if ($produk->count() < 2 || $terjual->sum() <= 0) {
+            return collect(); // belum cukup data penjualan untuk dibandingkan
+        }
+
+        $rataRata = $terjual->sum() / $produk->count();
+        $ambang = $rataRata * 0.5;
+
+        $sudahPromo = Promo::where('is_active', true)
+            ->whereDate('tanggal_selesai', '>=', Carbon::today()->toDateString())
+            ->pluck('product_id')
+            ->all();
+
+        return $produk
+            ->reject(fn ($p) => in_array($p->id, $sudahPromo, true))
+            ->reject(fn ($p) => $p->created_at && $p->created_at->gt(Carbon::now()->subDays(7)))
+            ->map(fn ($p) => [
+                'id' => $p->id,
+                'nama' => $p->nama,
+                'harga' => (float) $p->harga,
+                'porsi' => (int) ($terjual[$p->id] ?? 0),
+                'rata_rata' => round($rataRata, 1),
+            ])
+            ->filter(fn ($r) => $r['porsi'] < $ambang)
+            ->sortBy([['porsi', 'asc'], ['nama', 'asc']])
+            ->take($limit)
+            ->values();
     }
 
     /* ---------- Helper perhitungan penjualan (dashboard, laporan, ekspor) ---------- */

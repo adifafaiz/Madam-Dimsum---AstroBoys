@@ -138,6 +138,46 @@
         </section>
     </div>
 
+    <!-- ==================== REKOMENDASI PROMO ==================== -->
+    <section class="kartu overflow-hidden" aria-labelledby="judulRekomendasi">
+        <div class="px-6 py-5 flex flex-wrap items-center justify-between gap-2 border-b border-brand-border">
+            <div>
+                <h3 id="judulRekomendasi" class="kartu-judul">Rekomendasi Promo</h3>
+                <p class="text-[15px] text-brand-secondary">Menu yang kurang laku dalam 30 hari terakhir (di bawah separuh rata-rata penjualan per menu)</p>
+            </div>
+            <a href="{{ route('owner.promo') }}" class="text-[15px] font-medium text-brand-red hover:underline underline-offset-4 inline-flex items-center gap-1">
+                Kelola promo <i data-lucide="arrow-right" class="!w-4 !h-4"></i>
+            </a>
+        </div>
+
+        @if($rekomendasiPromo->count())
+            <ul class="divide-y divide-brand-border">
+                @foreach($rekomendasiPromo as $rek)
+                    <li class="px-6 py-3.5 flex flex-wrap items-center gap-3">
+                        <span class="w-9 h-9 rounded-full bg-brand-redSoft text-brand-red flex items-center justify-center shrink-0">
+                            <i data-lucide="trending-down" class="!w-4 !h-4"></i>
+                        </span>
+                        <div class="flex-1 min-w-[160px]">
+                            <p class="font-semibold">{{ $rek['nama'] }}</p>
+                            <p class="text-[13px] text-brand-secondary">
+                                {{ $rek['porsi'] }} porsi terjual &middot; rata-rata menu {{ number_format($rek['rata_rata'], 1, ',', '.') }} porsi &middot; {{ $rp($rek['harga']) }}
+                            </p>
+                        </div>
+                        <a href="{{ route('owner.promo', ['produk' => $rek['id']]) }}" class="btn btn-secondary btn-sm">
+                            <i data-lucide="badge-percent" class="!w-4 !h-4"></i> Buat Promo
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <div class="kosong">
+                <i data-lucide="sparkles"></i>
+                <p class="kosong-judul">Belum ada rekomendasi</p>
+                <p class="kosong-sub">Semua menu terjual cukup baik, sudah punya promo, atau data penjualan 30 hari belum cukup.</p>
+            </div>
+        @endif
+    </section>
+
     <!-- ==================== TRANSAKSI TERBARU ==================== -->
     <section class="kartu overflow-hidden" aria-labelledby="judulTerbaru">
         <div class="px-6 py-5 flex flex-wrap items-center justify-between gap-2 border-b border-brand-border">
