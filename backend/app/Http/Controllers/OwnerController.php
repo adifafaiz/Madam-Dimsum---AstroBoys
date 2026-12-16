@@ -700,7 +700,7 @@ class OwnerController extends Controller
                     'jenis' => 'masuk',
                     'qty' => $item['qty'],
                     'saldo_setelah' => $newStok,
-                    'keterangan' => $validated['catatan'] ?: 'Stok masuk dari pemasok',
+                    'keterangan' => ($validated['catatan'] ?? null) ?: 'Stok masuk dari pemasok',
                 ]);
 
                 $updatedProducts[] = [

@@ -130,5 +130,18 @@ class OwnerExtendedTest extends TestCase
         $response->assertStatus(200);
         $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
     }
-}
 
+    public function test_stok_masuk_tanpa_catatan_tetap_tersimpan(): void
+    {
+        // Isian catatan opsional; sebelumnya error "Undefined array key" bila tidak dikirim (mis. lewat API).
+        $this->actingAs($this->owner)->post('/owner/stok-masuk', [
+            'tanggal' => '2026-11-24',
+            'supplier_id' => $this->supplier->id,
+            'items' => [['product_id' => $this->product->id, 'qty' => 5]],
+        ])->assertRedirect('/owner/pemasok')->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id' => $this->product->id, 'jenis' => 'masuk', 'qty' => 5, 'keterangan' => 'Stok masuk dari pemasok',
+        ]);
+    }
+}

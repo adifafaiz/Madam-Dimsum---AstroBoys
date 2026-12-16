@@ -183,7 +183,7 @@ class DapurController extends Controller
                     'qty' => $item['qty'],
                     'saldo_setelah' => $newStok,
                     'sesi' => $sesi,
-                    'keterangan' => $validated['catatan'] ?: "Produksi sesi {$sesi}",
+                    'keterangan' => ($validated['catatan'] ?? null) ?: "Produksi sesi {$sesi}",
                 ]);
 
                 $updatedProducts[] = [

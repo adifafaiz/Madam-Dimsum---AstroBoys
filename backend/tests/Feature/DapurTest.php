@@ -254,4 +254,17 @@ class DapurTest extends TestCase
         $response->assertSee('Pagi');
         $response->assertSee('Produksi rutin pagi');
     }
+
+    public function test_produksi_tanpa_catatan_tetap_tersimpan(): void
+    {
+        $this->actingAs($this->dapurUser)->post('/dapur/catat-produksi', [
+            'tanggal' => now()->toDateString(),
+            'sesi' => 'pagi',
+            'items' => [['product_id' => $this->hakau->id, 'qty' => 5]],
+        ])->assertRedirect(route('dapur.stok'))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('stock_movements', [
+            'product_id' => $this->hakau->id, 'jenis' => 'produksi', 'qty' => 5, 'keterangan' => 'Produksi sesi pagi',
+        ]);
+    }
 }
