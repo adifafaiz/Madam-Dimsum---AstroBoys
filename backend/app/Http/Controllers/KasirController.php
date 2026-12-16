@@ -320,6 +320,71 @@ class KasirController extends Controller
     }
 
     /**
+     * Feedback UAT #6: Laporan penjualan untuk kasir (read-only).
+     * Berisi semua transaksi toko dalam rentang tanggal (default hari ini, maks 31 hari) untuk tutup kas.
+     * Tidak memuat data khusus owner (pengelolaan produk, pemasok, pengguna, backup).
+     */
+    public function laporan(Request $request)
+    {
+        $this->checkKasirAccess();
+
+        $baca = function (?string $nilai, Carbon $bawaan) {
+            try {
+                return $nilai ? Carbon::createFromFormat('Y-m-d', $nilai)->startOfDay() : $bawaan;
+            } catch (\Throwable $e) {
+                return $bawaan;
+            }
+        };
+        $dari = $baca($request->get('dari'), Carbon::today());
+        $sampai = $baca($request->get('sampai'), $dari->copy());
+        if ($sampai->lt($dari)) {
+            [$dari, $sampai] = [$sampai, $dari];
+        }
+        if ($dari->diffInDays($sampai) > 30) {
+            $sampai = $dari->copy()->addDays(30); // batasi rentang agar laporan tetap cepat
+        }
+        $mulai = $dari->copy()->startOfDay();
+        $selesai = $sampai->copy()->endOfDay();
+
+        $orders = Order::with(['user:id,name', 'items.product:id,nama'])
+            ->whereBetween('waktu', [$mulai, $selesai])
+            ->orderBy('waktu', 'desc')
+            ->get();
+
+        $aktif = $orders->where('status', '!=', 'batal');
+        $totalPenjualan = (float) $aktif->sum('total');
+        $jumlahTransaksi = $aktif->count();
+        $rataRata = $jumlahTransaksi > 0 ? round($totalPenjualan / $jumlahTransaksi) : 0;
+        $jumlahBatal = $orders->where('status', 'batal')->count();
+
+        $produkTerjual = $aktif->flatMap->items
+            ->groupBy('product_id')
+            ->map(fn ($items) => [
+                'nama' => $items->first()->product->nama ?? 'Produk',
+                'porsi' => (int) $items->sum('qty'),
+                'total' => (float) $items->sum('subtotal'),
+            ])
+            ->sortByDesc('porsi')
+            ->values();
+
+        $ringkasan = [
+            'dari' => $dari->toDateString(),
+            'sampai' => $sampai->toDateString(),
+            'total_penjualan' => $totalPenjualan,
+            'jumlah_transaksi' => $jumlahTransaksi,
+            'rata_rata' => $rataRata,
+            'jumlah_batal' => $jumlahBatal,
+            'produk_terjual' => $produkTerjual,
+        ];
+
+        if ($request->wantsJson() || $request->is('api/*')) {
+            return response()->json(['success' => true, 'message' => 'Laporan penjualan kasir.', 'data' => $ringkasan]);
+        }
+
+        return view('kasir.laporan', compact('ringkasan', 'orders', 'dari', 'sampai'));
+    }
+
+    /**
      * Feedback UAT #5: Kasir membatalkan transaksi MILIKNYA selama status masih 'baru'
      * (belum diproses dapur). Alasan wajib; stok dikembalikan lewat penyesuaian (BR-06).
      */
