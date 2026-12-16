@@ -45,6 +45,7 @@
                             <th class="py-3 px-5 font-semibold">No. Transaksi</th>
                             <th class="py-3 px-5 font-semibold">Waktu</th>
                             <th class="py-3 px-5 font-semibold">Item</th>
+                            <th class="py-3 px-5 font-semibold">Status</th>
                             <th class="py-3 px-5 font-semibold text-right">Total</th>
                         </tr>
                     </thead>
@@ -64,11 +65,12 @@
                                 <td class="py-3.5 px-5 font-semibold text-brand-ink">{{ $o->kode }}</td>
                                 <td class="py-3.5 px-5 text-brand-secondary">{{ $o->waktu ? $o->waktu->format('H:i') : '-' }}</td>
                                 <td class="py-3.5 px-5 text-brand-secondary">{{ $o->items->count() }} produk</td>
+                                <td class="py-3.5 px-5">@include('partials.status-pesanan', ['status' => $o->status])</td>
                                 <td class="py-3.5 px-5 font-semibold text-brand-ink text-right">Rp {{ number_format($o->total, 0, ',', '.') }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="py-14">
+                                <td colspan="5" class="py-14">
                                     <div class="flex flex-col items-center text-center px-6">
                                         <i data-lucide="receipt-text" class="!w-10 !h-10 text-[#C9BBAE]"></i>
                                         @if(request('tanggal') || request('search'))
@@ -96,7 +98,10 @@
         @if(isset($selectedOrder) && $selectedOrder)
             <div class="struk">
                 <div class="px-6 pt-6 pb-5">
-                    <p class="text-[13px] uppercase tracking-wide text-brand-secondary">Detail transaksi</p>
+                    <div class="flex items-center justify-between gap-3">
+                        <p class="text-[13px] uppercase tracking-wide text-brand-secondary">Detail transaksi</p>
+                        @include('partials.status-pesanan', ['status' => $selectedOrder->status, 'class' => '!h-7 px-2.5'])
+                    </div>
                     <h2 class="font-display text-2xl font-semibold mt-1">{{ $selectedOrder->kode }}</h2>
                     <p class="text-[15px] text-brand-secondary mt-0.5">{{ $selectedOrder->waktu ? $selectedOrder->waktu->format('d M Y, H:i') : '-' }}</p>
                 </div>

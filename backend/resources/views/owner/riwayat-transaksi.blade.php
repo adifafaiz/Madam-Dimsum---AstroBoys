@@ -5,13 +5,6 @@
 
 @php
     $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
-    $labelStatus = [
-        'baru'     => ['Baru', 'bg-[#FCE6E3] text-[#B0261D]'],
-        'diproses' => ['Diproses', 'bg-[#FBEBDC] text-[#A8571A]'],
-        'siap'     => ['Siap diambil', 'bg-[#E6F3EB] text-[#2E7D4F]'],
-        'selesai'  => ['Selesai', 'bg-[#F3ECE4] text-brand-ink'],
-        'batal'    => ['Dibatalkan', 'bg-[#2A211C] text-white'],
-    ];
 @endphp
 
 @section('content')
@@ -42,6 +35,7 @@
                             <th>No. Transaksi</th>
                             <th>Waktu</th>
                             <th>Kasir</th>
+                            <th>Status</th>
                             <th class="text-right">Total</th>
                         </tr>
                     </thead>
@@ -60,17 +54,15 @@
                             >
                                 <td class="font-semibold whitespace-nowrap {{ $isSelected ? 'text-brand-red' : '' }}">
                                     <span class="{{ $o->status === 'batal' ? 'line-through decoration-1' : '' }}">{{ $o->kode }}</span>
-                                    @if($o->status === 'batal')
-                                        <span class="ml-1.5 inline-flex items-center h-6 px-2 rounded-full text-[13px] font-semibold bg-[#2A211C] text-white no-underline">Batal</span>
-                                    @endif
                                 </td>
                                 <td class="text-brand-secondary whitespace-nowrap">{{ $o->waktu ? $o->waktu->format('d M H:i') : '-' }}</td>
                                 <td>{{ $o->user->name ?? 'Kasir' }}</td>
+                                <td>@include('partials.status-pesanan', ['status' => $o->status])</td>
                                 <td class="text-right font-semibold whitespace-nowrap">{{ $rp($o->total) }}</td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4">
+                                <td colspan="5">
                                     <div class="kosong">
                                         <i data-lucide="receipt-text"></i>
                                         @if(request('tanggal') || request('search'))
@@ -93,12 +85,11 @@
     <!-- ==================== DETAIL TRANSAKSI ==================== -->
     <aside class="xl:sticky xl:top-[96px]" aria-label="Detail transaksi">
         @if($selectedOrder)
-            @php [$teksStatus, $gayaStatus] = $labelStatus[$selectedOrder->status] ?? [ucfirst($selectedOrder->status), 'bg-[#F3ECE4] text-brand-ink']; @endphp
             <div class="struk">
                 <div class="px-6 pt-6 pb-5">
                     <div class="flex items-center justify-between gap-3">
                         <p class="text-[13px] uppercase tracking-wide text-brand-secondary">Detail transaksi</p>
-                        <span class="inline-flex items-center h-7 px-2.5 rounded-full text-[13px] font-semibold {{ $gayaStatus }}">{{ $teksStatus }}</span>
+                        @include('partials.status-pesanan', ['status' => $selectedOrder->status, 'class' => '!h-7 px-2.5'])
                     </div>
                     <h2 class="font-display text-2xl font-semibold mt-1">{{ $selectedOrder->kode }}</h2>
                     <p class="text-[15px] text-brand-secondary mt-0.5">
