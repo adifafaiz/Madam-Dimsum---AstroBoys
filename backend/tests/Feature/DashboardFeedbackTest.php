@@ -89,4 +89,40 @@ class DashboardFeedbackTest extends TestCase
         $this->actingAs($this->owner)->get('/owner/dashboard')
             ->assertOk()->assertSee('Rekomendasi Promo')->assertSee('owner/promo?produk=' . $kosong->id, false);
     }
+
+    public function test_filter_periode_grafik_dashboard(): void
+    {
+        $p = $this->produk('Siomay Ayam', 10000);
+        $tahunIni = Carbon::today()->year;
+
+        $this->jual($p, 1, Carbon::now());                                    // hari ini: 10.000
+        $this->jual($p, 2, Carbon::create($tahunIni, 1, 15, 10));              // Januari tahun ini: 20.000 (bisa sama dgn hari ini)
+        $this->jual($p, 5, Carbon::create($tahunIni - 1, 6, 1, 10));           // tahun lalu: 50.000
+        $this->jual($p, 9, Carbon::now(), 'batal');                            // batal tidak dihitung
+
+        // Default 7 hari: 7 batang
+        $g = $this->actingAs($this->owner, 'sanctum')->getJson('/api/owner/dashboard')->json('data.grafik');
+        $this->assertSame('7hari', $g['periode']);
+        $this->assertCount(7, $g['batang']);
+
+        // Bulanan tahun ini: 12 batang, total = penjualan tahun ini
+        $g = $this->actingAs($this->owner, 'sanctum')->getJson('/api/owner/dashboard?periode=bulanan')->json('data.grafik');
+        $this->assertCount(12, $g['batang']);
+        $this->assertEquals(30000, $g['total']);
+        $this->assertSame(2, $g['jumlah_transaksi']);
+        $this->assertEquals(20000 + (Carbon::today()->month === 1 ? 10000 : 0), $g['batang'][0]['sales']);
+
+        // Bulanan tahun lalu
+        $g = $this->actingAs($this->owner, 'sanctum')->getJson('/api/owner/dashboard?periode=bulanan&tahun=' . ($tahunIni - 1))->json('data.grafik');
+        $this->assertEquals(50000, $g['total']);
+        $this->assertEquals(50000, $g['batang'][5]['sales']);
+
+        // Tahunan: satu batang per tahun
+        $g = $this->actingAs($this->owner, 'sanctum')->getJson('/api/owner/dashboard?periode=tahunan')->json('data.grafik');
+        $this->assertSame([(string) ($tahunIni - 1), (string) $tahunIni], array_column($g['batang'], 'day'));
+        $this->assertEquals(80000, $g['total']);
+
+        // Halaman web menampilkan judul sesuai filter
+        $this->actingAs($this->owner)->get('/owner/dashboard?periode=tahunan')->assertOk()->assertSee('Penjualan per Tahun');
+    }
 }

@@ -6,7 +6,7 @@
 @php
     $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
     $adaTerlaris = $produkTerlarisNama && $produkTerlarisNama !== '-' && $produkTerlarisPorsi > 0;
-    $totalSepekan = collect($chartDays)->sum('sales');
+    $pilihanPeriode = ['7hari' => '7 Hari', 'bulanan' => 'Bulanan', 'tahunan' => 'Tahunan'];
     $hariTertinggi = collect($chartDays)->sortByDesc('sales')->first();
 @endphp
 
@@ -51,23 +51,43 @@
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
 
         <section class="xl:col-span-2 kartu p-6 [overflow-x:clip]" aria-labelledby="judulGrafik">
-            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-6">
-                <h3 id="judulGrafik" class="kartu-judul">Penjualan 7 Hari Terakhir</h3>
-                <p class="text-[15px] text-brand-secondary">Total sepekan <b class="text-brand-ink font-semibold">{{ $rp($totalSepekan) }}</b></p>
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h3 id="judulGrafik" class="kartu-judul">{{ $grafik['judul'] }}</h3>
+                <form action="{{ route('owner.dashboard') }}" method="GET" class="flex flex-wrap items-center gap-2" aria-label="Filter periode penjualan">
+                    <div class="flex gap-2" role="group" aria-label="Periode">
+                        @foreach($pilihanPeriode as $kode => $teks)
+                            <a href="{{ route('owner.dashboard', $kode === '7hari' ? [] : ['periode' => $kode]) }}" aria-current="{{ $grafik['periode'] === $kode ? 'true' : 'false' }}"
+                               class="h-10 px-4 rounded-full border text-[15px] font-medium inline-flex items-center transition-colors {{ $grafik['periode'] === $kode ? 'bg-brand-dark border-brand-dark text-white' : 'bg-white border-brand-border text-brand-ink hover:border-[#D9C8B8]' }}">{{ $teks }}</a>
+                        @endforeach
+                    </div>
+                    @if($grafik['periode'] === 'bulanan')
+                        <input type="hidden" name="periode" value="bulanan">
+                        <select name="tahun" onchange="this.form.submit()" class="field !h-10 !w-auto" aria-label="Tahun">
+                            @foreach($grafik['pilihan_tahun'] as $th)
+                                <option value="{{ $th }}" @selected($grafik['tahun'] === $th)>{{ $th }}</option>
+                            @endforeach
+                        </select>
+                    @endif
+                </form>
             </div>
+            <p class="text-[15px] text-brand-secondary mb-6">
+                {{ $grafik['label_total'] }} <b class="text-brand-ink font-semibold">{{ $rp($grafik['total']) }}</b>
+                &middot; <b class="text-brand-ink font-semibold">{{ number_format($grafik['jumlah_transaksi'], 0, ',', '.') }}</b> transaksi
+                &middot; rata-rata <b class="text-brand-ink font-semibold">{{ $rp($grafik['rata_rata']) }}</b>/transaksi
+            </p>
 
             <div class="relative h-60" aria-hidden="true">
                 {{-- Garis bantu samar --}}
                 <div class="absolute inset-x-0 top-0 border-t border-dashed border-[#F0E7DD]"></div>
                 <div class="absolute inset-x-0 top-1/2 border-t border-dashed border-[#F0E7DD]"></div>
 
-                <div class="absolute inset-0 flex items-end gap-3 sm:gap-6 border-b border-brand-border">
+                <div class="absolute inset-0 flex items-end {{ count($chartDays) > 7 ? 'gap-1.5 sm:gap-3' : 'gap-3 sm:gap-6' }} border-b border-brand-border">
                     @foreach($chartDays as $day)
                         @php $tertinggi = $day['sales'] > 0 && $hariTertinggi && $day['sales'] == $hariTertinggi['sales']; @endphp
                         <div class="kolom-batang relative flex-1 h-full flex flex-col items-center justify-end" tabindex="0">
                             <span class="tip pointer-events-none absolute left-1/2 z-10 -mt-1 px-2.5 py-1.5 rounded bg-brand-dark text-white text-[13px] whitespace-nowrap"
                                   style="bottom: calc({{ $day['height'] }} + 8px)">
-                                {{ $day['day'] }} &middot; {{ $rp($day['sales']) }}
+                                {{ $day['label_panjang'] }} &middot; {{ $rp($day['sales']) }}
                             </span>
                             @if($tertinggi)
                                 <span class="text-[13px] font-semibold text-brand-ink mb-1.5 whitespace-nowrap">{{ $rp($day['sales']) }}</span>
@@ -78,7 +98,7 @@
                 </div>
             </div>
 
-            <div class="flex gap-3 sm:gap-6 pt-2.5 text-[15px] text-brand-secondary" aria-hidden="true">
+            <div class="flex {{ count($chartDays) > 7 ? 'gap-1.5 sm:gap-3 text-[13px] sm:text-[15px]' : 'gap-3 sm:gap-6 text-[15px]' }} pt-2.5 text-brand-secondary" aria-hidden="true">
                 @foreach($chartDays as $day)
                     <span class="flex-1 text-center">{{ $day['day'] }}</span>
                 @endforeach
@@ -86,11 +106,11 @@
 
             {{-- Versi tabel untuk pembaca layar --}}
             <table class="sr-only">
-                <caption>Penjualan 7 hari terakhir</caption>
-                <thead><tr><th>Hari</th><th>Penjualan</th></tr></thead>
+                <caption>{{ $grafik['judul'] }}</caption>
+                <thead><tr><th>Periode</th><th>Penjualan</th></tr></thead>
                 <tbody>
                     @foreach($chartDays as $day)
-                        <tr><td>{{ $day['day'] }}</td><td>{{ $rp($day['sales']) }}</td></tr>
+                        <tr><td>{{ $day['label_panjang'] }}</td><td>{{ $rp($day['sales']) }}</td></tr>
                     @endforeach
                 </tbody>
             </table>

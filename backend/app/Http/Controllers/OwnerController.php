@@ -62,22 +62,9 @@ class OwnerController extends Controller
         $produkTerlarisNama = $terlaris['nama'] ?? '-';
         $produkTerlarisPorsi = $terlaris['porsi'] ?? 0;
 
-        // Penjualan 7 hari terakhir (termasuk hari ini)
-        $harian = $this->penjualanPerHari($hariIni->copy()->subDays(6)->startOfDay(), $hariIni->copy()->endOfDay());
-        $maksHarian = max(1, (float) $harian->max());
-        $namaHari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-        $chartDays = [];
-        for ($i = 6; $i >= 0; $i--) {
-            $tgl = $hariIni->copy()->subDays($i);
-            $sales = (float) ($harian[$tgl->toDateString()] ?? 0);
-            $chartDays[] = [
-                'day' => $namaHari[$tgl->dayOfWeek],
-                'tanggal' => $tgl->toDateString(),
-                'sales' => $sales,
-                'height' => round($sales / $maksHarian * 100) . '%',
-                'is_highest' => $sales > 0 && $sales >= $maksHarian,
-            ];
-        }
+        // Grafik penjualan sesuai filter periode (feedback UAT #2): 7 hari, bulanan, tahunan
+        $grafik = $this->grafikPenjualan($request);
+        $chartDays = $grafik['batang'];
 
         $transaksiTerbaru = Order::with('user')->orderBy('waktu', 'desc')->take(5)->get();
 
@@ -97,7 +84,8 @@ class OwnerController extends Controller
                         'nama' => $produkTerlarisNama,
                         'porsi' => $produkTerlarisPorsi,
                     ],
-                    'chart_7_hari' => $chartDays,
+                    'chart_7_hari' => $grafik['periode'] === '7hari' ? $chartDays : null,
+                    'grafik' => $grafik,
                     'restock_list' => $produkRestockList,
                     'transaksi_terbaru' => $transaksiTerbaru,
                     'rekomendasi_promo' => $rekomendasiPromo,
@@ -115,10 +103,96 @@ class OwnerController extends Controller
             'produkTerlarisNama',
             'produkTerlarisPorsi',
             'chartDays',
+            'grafik',
             'produkRestockList',
             'transaksiTerbaru',
             'rekomendasiPromo'
         ));
+    }
+
+    /**
+     * Feedback UAT #2: data grafik penjualan dashboard menurut filter
+     * ?periode=7hari (default) | bulanan (&tahun=YYYY, 12 batang Jan-Des) | tahunan (maks 5 tahun terakhir).
+     */
+    private function grafikPenjualan(Request $request): array
+    {
+        $hariIni = Carbon::today();
+        $periode = in_array($request->get('periode'), ['7hari', 'bulanan', 'tahunan'], true) ? $request->get('periode') : '7hari';
+
+        $pertama = Order::where('status', '!=', 'batal')->min('waktu');
+        $tahunPertama = $pertama ? Carbon::parse($pertama)->year : $hariIni->year;
+        $tahunPertama = min(max($tahunPertama, $hariIni->year - 4), $hariIni->year); // maks 5 tahun terakhir
+        $pilihanTahun = range($hariIni->year, $tahunPertama);
+
+        $tahun = (int) $request->get('tahun', $hariIni->year);
+        if (! in_array($tahun, $pilihanTahun, true)) {
+            $tahun = $hariIni->year;
+        }
+
+        $namaHari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        $slot = []; // [kunci, label, label_panjang]
+
+        switch ($periode) {
+            case 'bulanan':
+                $mulai = Carbon::create($tahun, 1, 1)->startOfDay();
+                $selesai = $mulai->copy()->endOfYear();
+                $kunci = fn (Carbon $w) => $w->format('Y-m');
+                for ($m = 1; $m <= 12; $m++) {
+                    $b = Carbon::create($tahun, $m, 1)->locale('id');
+                    $slot[] = [$b->format('Y-m'), $b->translatedFormat('M'), $b->translatedFormat('F Y')];
+                }
+                $judul = "Penjualan per Bulan {$tahun}";
+                $labelTotal = "Total tahun {$tahun}";
+                break;
+            case 'tahunan':
+                $mulai = Carbon::create($tahunPertama, 1, 1)->startOfDay();
+                $selesai = $hariIni->copy()->endOfYear();
+                $kunci = fn (Carbon $w) => $w->format('Y');
+                for ($y = $tahunPertama; $y <= $hariIni->year; $y++) {
+                    $slot[] = [(string) $y, (string) $y, "Tahun {$y}"];
+                }
+                $judul = 'Penjualan per Tahun';
+                $labelTotal = $tahunPertama === $hariIni->year ? "Total {$hariIni->year}" : "Total {$tahunPertama}–{$hariIni->year}";
+                break;
+            default:
+                $mulai = $hariIni->copy()->subDays(6)->startOfDay();
+                $selesai = $hariIni->copy()->endOfDay();
+                $kunci = fn (Carbon $w) => $w->toDateString();
+                for ($i = 6; $i >= 0; $i--) {
+                    $t = $hariIni->copy()->subDays($i)->locale('id');
+                    $slot[] = [$t->toDateString(), $namaHari[$t->dayOfWeek], $t->translatedFormat('l, j M')];
+                }
+                $judul = 'Penjualan 7 Hari Terakhir';
+                $labelTotal = 'Total sepekan';
+        }
+
+        $orders = $this->orderAktif($mulai, $selesai)->get(['waktu', 'total']);
+        $perSlot = $orders->groupBy(fn ($o) => $kunci($o->waktu))->map(fn ($g) => (float) $g->sum('total'));
+        $maks = max(1, (float) $perSlot->max());
+
+        $batang = array_map(fn ($sl) => [
+            'day' => $sl[1],
+            'label_panjang' => $sl[2],
+            'tanggal' => $sl[0],
+            'sales' => (float) ($perSlot[$sl[0]] ?? 0),
+            'height' => round(((float) ($perSlot[$sl[0]] ?? 0)) / $maks * 100) . '%',
+            'is_highest' => ($perSlot[$sl[0]] ?? 0) > 0 && (float) $perSlot[$sl[0]] >= $maks,
+        ], $slot);
+
+        $total = (float) $orders->sum('total');
+        $jumlahTransaksi = $orders->count();
+
+        return [
+            'periode' => $periode,
+            'tahun' => $tahun,
+            'pilihan_tahun' => $pilihanTahun,
+            'judul' => $judul,
+            'label_total' => $labelTotal,
+            'total' => $total,
+            'jumlah_transaksi' => $jumlahTransaksi,
+            'rata_rata' => $jumlahTransaksi > 0 ? round($total / $jumlahTransaksi) : 0,
+            'batang' => $batang,
+        ];
     }
 
     /**
