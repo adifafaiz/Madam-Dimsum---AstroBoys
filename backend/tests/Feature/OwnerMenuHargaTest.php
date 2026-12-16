@@ -137,4 +137,34 @@ class OwnerMenuHargaTest extends TestCase
         $this->actingAs($this->dapur)->get('/dapur/stok')->assertOk()->assertSee('Hakau');
         $this->actingAs($this->dapur)->get('/owner/produk')->assertStatus(403);
     }
+
+    public function test_harga_negatif_ditolak_dengan_pesan_indonesia(): void
+    {
+        $this->actingAs($this->owner)->post('/owner/produk', [
+            'nama' => 'Ekado', 'satuan' => 'Porsi', 'harga' => -5000, 'stok' => 0, 'stok_minimum' => 10, 'kategori' => 'Dimsum Goreng',
+        ])->assertSessionHasErrors(['harga' => 'Harga jual tidak boleh kurang dari 0.']);
+
+        $this->actingAs($this->owner)->post("/owner/produk/{$this->hakau->id}", $this->dataEdit(['harga' => -5000]))
+            ->assertSessionHasErrors(['harga' => 'Harga jual tidak boleh kurang dari 0.']);
+
+        $this->assertDatabaseMissing('products', ['nama' => 'Ekado']);
+        $this->assertEquals(14000, $this->hakau->fresh()->harga);
+    }
+
+    public function test_semua_pesan_validasi_produk_berbahasa_indonesia(): void
+    {
+        $isianSalah = [
+            'nama' => str_repeat('a', 300), 'satuan' => str_repeat('b', 60), 'harga' => 'abc',
+            'stok' => -1, 'stok_minimum' => 1.5, 'kategori' => 'Dimsum Kukus', 'supplier_id' => 9999,
+        ];
+
+        foreach (['/owner/produk', "/owner/produk/{$this->hakau->id}"] as $url) {
+            $this->actingAs($this->owner)->post($url, $isianSalah)
+                ->assertSessionHasErrors(['nama', 'satuan', 'harga', 'stok', 'stok_minimum', 'supplier_id']);
+
+            $pesan = implode(' ', session('errors')->all());
+            $this->assertStringNotContainsString('The ', $pesan, "Masih ada pesan bawaan Inggris di {$url}: {$pesan}");
+            $this->assertStringNotContainsString('field', $pesan);
+        }
+    }
 }

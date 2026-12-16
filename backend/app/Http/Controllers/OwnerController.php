@@ -435,6 +435,30 @@ class OwnerController extends Controller
     /**
      * Frame 3: Simpan Tambah Produk Baru (FR-21, BR-01, BR-02, BR-11)
      */
+    /**
+     * Pesan validasi form produk (tambah & edit) dalam Bahasa Indonesia.
+     */
+    private function pesanValidasiProduk(array $tambahan = []): array
+    {
+        return array_merge([
+            'nama.required' => 'Nama produk wajib diisi.',
+            'nama.max' => 'Nama produk maksimal 255 karakter.',
+            'satuan.required' => 'Satuan produk wajib diisi.',
+            'satuan.max' => 'Satuan produk maksimal 50 karakter.',
+            'harga.required' => 'Harga jual wajib diisi.',
+            'harga.numeric' => 'Harga jual harus berupa angka.',
+            'harga.min' => 'Harga jual tidak boleh kurang dari 0.',
+            'stok.required' => 'Stok produk wajib diisi.',
+            'stok.integer' => 'Stok harus berupa bilangan bulat.',
+            'stok.min' => 'Stok tidak boleh kurang dari 0.',
+            'stok_minimum.required' => 'Batas minimum wajib diisi.',
+            'stok_minimum.integer' => 'Batas minimum harus berupa bilangan bulat.',
+            'stok_minimum.min' => 'Batas minimum tidak boleh kurang dari 0.',
+            'kategori.required' => 'Kategori produk wajib dipilih.',
+            'supplier_id.exists' => 'Pemasok yang dipilih tidak ditemukan.',
+        ], $tambahan);
+    }
+
     public function storeProduk(Request $request)
     {
         $this->checkOwnerAccess();
@@ -447,14 +471,9 @@ class OwnerController extends Controller
             'stok_minimum' => 'required|integer|min:0',
             'kategori' => 'required|string',
             'supplier_id' => 'nullable|exists:suppliers,id',
-        ], [
-            'nama.required' => 'Nama produk wajib diisi.',
-            'satuan.required' => 'Satuan produk wajib diisi.',
-            'harga.required' => 'Harga jual wajib diisi.',
+        ], $this->pesanValidasiProduk([
             'stok.required' => 'Stok awal wajib diisi.',
-            'stok_minimum.required' => 'Batas minimum wajib diisi.',
-            'kategori.required' => 'Kategori produk wajib dipilih.',
-        ]);
+        ]));
 
         DB::beginTransaction();
         try {
@@ -521,15 +540,9 @@ class OwnerController extends Controller
             'kategori' => 'required|string',
             'supplier_id' => 'nullable|exists:suppliers,id',
             'alasan_koreksi' => 'nullable|string|max:255',
-        ], [
-            'nama.required' => 'Nama produk wajib diisi.',
-            'satuan.required' => 'Satuan produk wajib diisi.',
-            'harga.required' => 'Harga jual wajib diisi.',
-            'stok.required' => 'Stok produk wajib diisi.',
-            'stok_minimum.required' => 'Batas minimum wajib diisi.',
-            'kategori.required' => 'Kategori produk wajib dipilih.',
+        ], $this->pesanValidasiProduk([
             'alasan_koreksi.max' => 'Keterangan koreksi maksimal 255 karakter.',
-        ]);
+        ]));
 
         // Ubah stok lewat edit = penyesuaian, keterangan wajib (BR-02)
         if ((int) $validated['stok'] !== (int) $product->stok && blank($validated['alasan_koreksi'] ?? null)) {

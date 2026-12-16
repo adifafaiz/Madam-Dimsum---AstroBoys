@@ -158,6 +158,7 @@ test('TC-05 Harga tidak valid: kosong dan -5000 ditolak', async ({ page }) => {
     const jumlahAwal = await page.locator('tbody tr').count();
     const pesan = [];
 
+    const pesanDiharapkan = { '': 'Harga jual wajib diisi.', '-5000': 'Harga jual tidak boleh kurang dari 0.' };
     for (const [harga, akhiran] of [['', '-a'], ['-5000', '']]) {
         await page.getByRole('button', { name: 'Tambah Produk' }).first().click();
         const modal = page.locator('#modalTambahProduk');
@@ -171,7 +172,7 @@ test('TC-05 Harga tidak valid: kosong dan -5000 ditolak', async ({ page }) => {
         await modal.locator('form').evaluate((f) => { f.noValidate = true; });
         await modal.getByRole('button', { name: 'Simpan' }).click();
         const alert = page.locator('[role="alert"]');
-        await expect(alert).toContainText(/Harga/i);
+        await expect(alert).toContainText(pesanDiharapkan[harga]);
         pesan.push(`"${(await alert.innerText()).trim().split('\n')[0]}"`);
         await foto(page, `TC-05${akhiran}`);
     }
